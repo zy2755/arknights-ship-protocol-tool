@@ -1,17 +1,83 @@
-# ship_protocol_tool
+<div align="center">
 
-A new Flutter project.
+# 明日方舟 · 卫戍协议小工具
 
-## Getting Started
+盟约图鉴 / 干员查询 / 策略图鉴 / 搭配推荐
 
-This project is a starting point for a Flutter application.
+支持 **Windows** 与 **Android**
 
-A few resources to get you started if this is your first Flutter project:
+[下载最新版本](https://github.com/zy2755/arknights-ship-protocol-tool/releases/latest)
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+</div>
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+![主界面](docs/screenshots/main.png)
+
+## 简介
+
+《明日方舟》「卫戍协议」模式的本地查询工具。数据直接解析自游戏客户端配置文件与
+[PRTS 维基](https://prts.wiki/)，无需联网即可使用。
+
+## 功能
+
+### 盟约图鉴
+
+- 核心盟约 / 附加盟约分组展示，含激活人数、所属干员数
+- 盟约详情：游戏内效果 + PRTS 整理的详细数值
+- **叠层方法**：列出所有能为该盟约叠层的干员，标注「单次叠加 / 持续叠加」与普通、精锐两档效果
+- **搭配推荐**：按共享干员的重叠度排序，直观看出哪些盟约适合一起组
+
+### 干员查询
+
+- 按名字搜索，支持等阶、盟约、职业筛选
+- 详情页展示所属盟约与普通 / 精锐特质
+
+### 策略图鉴
+
+- S.W.E.E.P. 策略效果、发起人、初始生命值、解锁条件
+
+### 版本前瞻标注
+
+- 受影响盟约的卡片与详情页带红色「12.2 更新」标记，资料页汇总完整改动清单
+
+## 数据覆盖
+
+| 赛季 | 状态 | 盟约 | 干员 | 策略 |
+| --- | --- | --- | --- | --- |
+| 规程 序列I | 当前常驻 | 26 | 143 | 61 |
+| 盟约 | 往期 | 18 | 96 | 30 |
+| 盟约 下半（含更新#2） | 往期 | 23 | 121 | 40 |
+
+数据整理于 2026 年 12 月初，页内可随时切换赛季。
+
+## 下载与安装
+
+前往 [Releases](https://github.com/zy2755/arknights-ship-protocol-tool/releases) 下载：
+
+- **Windows**：解压后双击 `卫戍协议小工具.exe`（需保留同目录的 dll 与 data 文件夹）
+- **Android**：安装 APK，首次安装需允许「未知来源」
+
+> APK 使用调试签名，仅供个人学习与查询使用。
+
+## 从源码构建
+
+```bash
+flutter pub get
+
+# Windows
+flutter build windows --release
+
+# Android
+flutter build apk --release
+```
+
+> Windows 下若项目路径包含中文，MSBuild 可能报路径编码错误，建议在纯英文路径下构建。
+
+## 数据来源
+
+- 盟约、干员、特质、策略等基础数据：游戏客户端配置文件（`activity_table` 及各赛季归档）
+- 盟约详细数值、策略说明：PRTS 维基（玩家协作内容）
+- 本工具每日数据以发布时版本为准，游戏更新后数值请以游戏内【协议数据库】为准
+
+## 免责声明
+
+本项目为非官方查询工具，与鹰角网络 / Hypergryph 无关。游戏内文本与数值版权归原作者所有。
