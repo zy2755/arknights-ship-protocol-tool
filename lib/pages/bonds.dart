@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../models.dart';
 import '../theme.dart';
@@ -112,29 +113,22 @@ class _BondCard extends StatelessWidget {
     final c = bond.isCore ? AppColors.core : AppColors.regular;
     final text = bond.wikiDesc.isNotEmpty ? bond.wikiDesc : bond.desc;
     final changed = upcoming?.isBondChanged(bond.name) ?? false;
-    return Material(
+    return HoverCard(
+      onTap: onTap,
+      radius: 14,
+      padding: const EdgeInsets.all(14),
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.border),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                c.withValues(alpha: 0.10),
-                AppColors.surface,
-                AppColors.surface,
-              ],
-              stops: const [0, 0.55, 1],
-            ),
-          ),
-          child: Column(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          c.withValues(alpha: 0.10),
+          AppColors.surface,
+          AppColors.surface,
+        ],
+        stops: const [0, 0.55, 1],
+      ),
+      child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
@@ -194,15 +188,13 @@ class _BondCard extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
       ),
     );
   }
 }
 
 /// 盟约详情页
-class BondDetailPage extends StatelessWidget {
+class BondDetailPage extends StatefulWidget {
   final SeasonData season;
   final Bond bond;
   final Upcoming? upcoming;
@@ -211,13 +203,60 @@ class BondDetailPage extends StatelessWidget {
       {super.key, required this.season, required this.bond, this.upcoming});
 
   @override
+  State<BondDetailPage> createState() => _BondDetailPageState();
+}
+
+class _BondDetailPageState extends State<BondDetailPage> {
+  final _effectKey = GlobalKey();
+  final _stackKey = GlobalKey();
+  final _synergyKey = GlobalKey();
+  final _membersKey = GlobalKey();
+  final _ctrl = ScrollController();
+  bool _showTop = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl.addListener(() {
+      final show = _ctrl.offset > 320;
+      if (show != _showTop) setState(() => _showTop = show);
+    });
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  /// 跳到指定区块：自己算偏移，避免 ensureVisible 对「比屏幕还高」的区块贴底
+  void _jumpTo(GlobalKey key) {
+    final ctx = key.currentContext;
+    if (ctx == null) return;
+    final box = ctx.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    final viewport = RenderAbstractViewport.of(box) as RenderBox;
+    final dy = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
+    final target =
+        (_ctrl.offset + dy - 8).clamp(0.0, _ctrl.position.maxScrollExtent);
+    _ctrl.animateTo(
+      target,
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final season = widget.season;
+    final bond = widget.bond;
     final c = bond.isCore ? AppColors.core : AppColors.regular;
     final members = season.membersOf(bond);
     final stackers = season.stackersOf(bond);
     final synergies = season.synergiesOf(bond);
     final strategies = season.strategiesForBond(bond);
-    final maxW = 920.0;
+    final glossary = season.glossaryFor(bond);
+    const maxW = 920.0;
 
     return Scaffold(
       appBar: AppBar(
@@ -243,120 +282,133 @@ class BondDetailPage extends StatelessWidget {
           ],
         ),
       ),
+      floatingActionButton: _showTop
+          ? FloatingActionButton.small(
+              onPressed: () => _ctrl.animateTo(
+                0,
+                duration: const Duration(milliseconds: 320),
+                curve: Curves.easeOutCubic,
+              ),
+              backgroundColor: AppColors.surfaceAlt,
+              foregroundColor: AppColors.text,
+              elevation: 2,
+              tooltip: '回到顶部',
+              child: const Icon(Icons.arrow_upward, size: 18),
+            )
+          : null,
       body: Center(
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxW),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-            children: [
-              if (upcoming?.isBondChanged(bond.name) ?? false) ...[
-                _UpcomingBanner(note: upcoming!.bondNote(bond.name)!),
+          constraints: const BoxConstraints(maxWidth: maxW),
+          // 用 SingleChildScrollView：整页一次构建，跳转锚点才拿得到 context
+          child: SingleChildScrollView(
+            controller: _ctrl,
+            padding: EdgeInsets.fromLTRB(
+                18, 4, 18, 24 + MediaQuery.paddingOf(context).bottom),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+              if (widget.upcoming?.isBondChanged(bond.name) ?? false) ...[
+                _UpcomingBanner(note: widget.upcoming!.bondNote(bond.name)!),
                 const SizedBox(height: 14),
               ],
-              // 概览
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.border),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      c.withValues(alpha: 0.16),
-                      AppColors.surface,
-                    ],
+              // 概览（四格可点击跳转）
+              Row(
+                children: [
+                  Expanded(
+                    child: _statTile(
+                        icon: Icons.shield_outlined,
+                        label: '激活人数',
+                        value: '${bond.activeCount}',
+                        color: c,
+                        onTap: () => _jumpTo(_effectKey)),
                   ),
-                ),
-                child: Row(
-                  children: [
-                    _stat('激活人数', '${bond.activeCount}', c),
-                    _divider(),
-                    _stat('所属干员', '${members.length}', AppColors.text),
-                    _divider(),
-                    _stat('叠层来源', '${stackers.length}', AppColors.cyan),
-                    _divider(),
-                    _stat('可搭配', '${synergies.length}', AppColors.regular),
-                  ],
-                ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _statTile(
+                        icon: Icons.groups_2_outlined,
+                        label: '所属干员',
+                        value: '${members.length}',
+                        color: AppColors.text,
+                        onTap: () => _jumpTo(_membersKey)),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _statTile(
+                        icon: Icons.school_outlined,
+                        label: '叠层来源',
+                        value: '${stackers.length}',
+                        color: AppColors.cyan,
+                        onTap: () => _jumpTo(_stackKey)),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _statTile(
+                        icon: Icons.hub_outlined,
+                        label: '可搭配',
+                        value: '${synergies.length}',
+                        color: AppColors.regular,
+                        onTap: () => _jumpTo(_synergyKey)),
+                  ),
+                ],
               ),
               const SizedBox(height: 14),
 
               // 盟约效果
               SectionCard(
+                key: _effectKey,
                 title: '盟约效果',
                 icon: Icons.auto_awesome_outlined,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (bond.desc.isNotEmpty) RichDesc(bond.desc),
-                    if (bond.wikiDesc.isNotEmpty &&
-                        bond.wikiDesc.trim() != bond.desc.trim()) ...[
-                      const SizedBox(height: 10),
-                      const Text('详细数值',
-                          style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.accent,
-                              fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 6),
-                      RichDesc(bond.wikiDesc,
-                          style: const TextStyle(
-                              fontSize: 13,
-                              height: 1.6,
-                              color: AppColors.textDim)),
-                    ],
-                  ],
-                ),
+                child: _EffectBlock(bond: bond),
               ),
+              if (glossary.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                SectionCard(
+                  title: '相关词条',
+                  icon: Icons.menu_book_outlined,
+                  trailing: Text('盟约效果里「参见」的内容',
+                      style: const TextStyle(
+                          fontSize: 11, color: AppColors.textDim)),
+                  child: Column(
+                    children: [
+                      for (final g in glossary) _GlossaryBlock(entry: g),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 14),
 
-              // 叠层方法
+              // 叠层教程
               SectionCard(
-                title: '叠层方法',
-                icon: Icons.stacked_line_chart,
+                key: _stackKey,
+                title: '叠层教程',
+                icon: Icons.school_outlined,
                 trailing: Text('${stackers.length} 名干员',
                     style: const TextStyle(
                         fontSize: 11.5, color: AppColors.textDim)),
-                child: stackers.isEmpty
-                    ? const EmptyHint('暂无干员特质可叠加此盟约层数')
-                    : Column(
-                        children: [
-                          for (final s in stackers)
-                            _StackerTile(
-                              season: season,
-                              entry: s,
-                              bond: bond,
-                            ),
-                        ],
-                      ),
+                child: _Tutorial(
+                  season: season,
+                  bond: bond,
+                  stackers: stackers,
+                ),
               ),
               const SizedBox(height: 14),
 
               // 搭配推荐
               SectionCard(
+                key: _synergyKey,
                 title: '搭配推荐',
                 icon: Icons.hub_outlined,
-                child: synergies.isEmpty
-                    ? const EmptyHint('暂无搭配数据')
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '按与该盟约重叠的干员数量排序，重叠越多越容易组出双盟约',
-                            style: TextStyle(
-                                fontSize: 11.5,
-                                color: AppColors.textDim.withValues(alpha: 0.9)),
-                          ),
-                          const SizedBox(height: 10),
-                          for (final s in synergies)
-                            _SynergyTile(season: season, synergy: s),
-                        ],
-                      ),
+                child: _SynergyBlock(
+                  season: season,
+                  bond: bond,
+                  synergies: synergies,
+                ),
               ),
               const SizedBox(height: 14),
 
               // 所属干员
               SectionCard(
+                key: _membersKey,
                 title: '所属干员',
                 icon: Icons.groups_2_outlined,
                 trailing: Text('${members.length} 名',
@@ -370,97 +422,115 @@ class BondDetailPage extends StatelessWidget {
               // 相关策略
               if (strategies.isNotEmpty) ...[
                 const SizedBox(height: 14),
-                SectionCard(
-                  title: '相关策略',
-                  icon: Icons.style_outlined,
-                  child: Column(
-                    children: [
-                      for (final s in strategies.take(6))
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Padding(
-                                padding: EdgeInsets.only(top: 2),
-                                child: Icon(Icons.style_outlined,
-                                    size: 14, color: AppColors.cyan),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                        '${s.partner.isEmpty ? '' : '${s.partner} · '}${s.name}',
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w600)),
-                                    const SizedBox(height: 3),
-                                    RichDesc(s.desc,
-                                        maxLines: 3,
-                                        style: const TextStyle(
-                                            fontSize: 12,
-                                            height: 1.5,
-                                            color: AppColors.textDim)),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
+                _StrategyLinks(strategies: strategies, bond: bond),
               ],
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _stat(String label, String value, Color color) {
-    return Expanded(
-      child: Column(
-        children: [
-          Text(value,
-              style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: color,
-                  height: 1.1)),
-          const SizedBox(height: 3),
-          Text(label,
-              style:
-                  const TextStyle(fontSize: 11, color: AppColors.textDim)),
-        ],
+  Widget _statTile({
+    required IconData icon,
+    required String label,
+    required String value,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        mouseCursor: SystemMouseCursors.click,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.border),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [color.withValues(alpha: 0.10), AppColors.surface],
+            ),
+          ),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 12, color: color.withValues(alpha: 0.9)),
+                  const SizedBox(width: 4),
+                  Text(value,
+                      style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: color,
+                          height: 1.1)),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(label,
+                      style: const TextStyle(
+                          fontSize: 11, color: AppColors.textDim)),
+                  const SizedBox(width: 2),
+                  const Icon(Icons.south, size: 9, color: AppColors.textDim),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
-
-  Widget _divider() => Container(
-      width: 1, height: 28, color: AppColors.border);
 }
 
-class _StackerTile extends StatelessWidget {
-  final SeasonData season;
-  final StackerEntry entry;
+/// 盟约效果正文
+class _EffectBlock extends StatelessWidget {
   final Bond bond;
 
-  const _StackerTile(
-      {required this.season, required this.entry, required this.bond});
+  const _EffectBlock({required this.bond});
 
   @override
   Widget build(BuildContext context) {
-    final ch = entry.char;
-    final n = ch.traitNormal;
-    final e = ch.traitElite;
-    final same = n?.desc.trim() == e?.desc.trim();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (bond.desc.isNotEmpty) RichDesc(bond.desc),
+        if (bond.wikiDesc.isNotEmpty &&
+            bond.wikiDesc.trim() != bond.desc.trim()) ...[
+          const SizedBox(height: 10),
+          const Text('详细数值',
+              style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.accent,
+                  fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          RichDesc(bond.wikiDesc,
+              style: const TextStyle(
+                  fontSize: 13, height: 1.6, color: AppColors.textDim)),
+        ],
+      ],
+    );
+  }
+}
+
+/// 词条块（召唤物等）
+class _GlossaryBlock extends StatelessWidget {
+  final GlossaryEntry entry;
+
+  const _GlossaryBlock({required this.entry});
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.surfaceAlt.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(10),
@@ -471,42 +541,320 @@ class _StackerTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              RankBadge(ch.rank, size: 22),
-              const SizedBox(width: 8),
-              Text(ch.name,
+              const Icon(Icons.pest_control_outlined,
+                  size: 15, color: AppColors.cyan),
+              const SizedBox(width: 6),
+              Text(entry.name,
                   style: const TextStyle(
-                      fontSize: 14, fontWeight: FontWeight.w600)),
+                      fontSize: 14, fontWeight: FontWeight.w700)),
               const SizedBox(width: 8),
-              if (entry.type.isNotEmpty)
+              Expanded(
+                child: Text(entry.category,
+                    style: const TextStyle(
+                        fontSize: 10.5, color: AppColors.cyan),
+                    overflow: TextOverflow.ellipsis),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          RichDesc(entry.desc,
+              style: const TextStyle(
+                  fontSize: 12.5, height: 1.55, color: AppColors.text)),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final s in entry.stats)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  width: 100,
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 8, vertical: 6),
                   decoration: BoxDecoration(
-                    color: (entry.type.contains('单次')
-                            ? AppColors.accent
-                            : AppColors.cyan)
-                        .withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(4),
+                    color: AppColors.bg.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(7),
+                    border: Border.all(
+                        color: AppColors.border.withValues(alpha: 0.7)),
                   ),
-                  child: Text(
-                    entry.specific ? entry.type : '${entry.type} · 通用',
-                    style: TextStyle(
-                        fontSize: 10,
-                        color: entry.type.contains('单次')
-                            ? AppColors.accent
-                            : AppColors.cyan),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(s.value,
+                          style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.cyan,
+                              height: 1.2)),
+                      const SizedBox(height: 2),
+                      Text(s.label,
+                          style: const TextStyle(
+                              fontSize: 10, color: AppColors.textDim)),
+                    ],
                   ),
                 ),
-              const Spacer(),
-              InkWell(
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) =>
-                      CharDetailPage(season: season, char: ch),
-                )),
-                child: const Text('详情',
-                    style: TextStyle(
-                        fontSize: 11, color: AppColors.textDim)),
+            ],
+          ),
+          for (final sec in entry.sections) ...[
+            const SizedBox(height: 10),
+            Text(sec.title,
+                style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.accent)),
+            const SizedBox(height: 4),
+            RichDesc(sec.body,
+                style: const TextStyle(
+                    fontSize: 12.5, height: 1.55, color: AppColors.textDim)),
+          ],
+          if (entry.source.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text('来源：${entry.source}',
+                style: TextStyle(
+                    fontSize: 10.5,
+                    color: AppColors.textDim.withValues(alpha: 0.7))),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 叠层教程：先说怎么叠，再按触发时机分组列出干员
+class _Tutorial extends StatelessWidget {
+  final SeasonData season;
+  final Bond bond;
+  final List<StackerEntry> stackers;
+
+  const _Tutorial(
+      {required this.season, required this.bond, required this.stackers});
+
+  @override
+  Widget build(BuildContext context) {
+    if (stackers.isEmpty) {
+      return const EmptyHint('暂无干员特质可叠加此盟约层数');
+    }
+
+    List<StackerEntry> of(String cat) =>
+        stackers.where((s) => s.category == cat).toList();
+
+    final rest = of('rest');
+    final bench = of('bench');
+    final acquire = of('acquire');
+    final combat = of('combat');
+    final generic = of('generic');
+    final other = of('other');
+
+    final groups = <_StackerGroup>[
+      if (rest.isNotEmpty)
+        _StackerGroup('休整期自动叠层', '每回合结算，放在场上或整备区都能吃到',
+            AppColors.green, rest),
+      if (bench.isNotEmpty)
+        _StackerGroup('整备区生效', '不占战场格，留在整备区也能加层',
+            AppColors.cyan, bench),
+      if (acquire.isNotEmpty)
+        _StackerGroup('买入即叠层', '获得干员时立刻结算，精锐收益翻倍，可反复买卖',
+            AppColors.accent, acquire),
+      if (combat.isNotEmpty)
+        _StackerGroup('战斗中叠层', '部署、开技能或击倒敌人时结算，需要实际占场',
+            AppColors.regular, combat),
+      if (other.isNotEmpty)
+        _StackerGroup('其他方式', '按各自特质的触发条件结算', AppColors.textDim,
+            other),
+      if (generic.isNotEmpty)
+        _StackerGroup('通用叠层', '不限盟约，给「已激活且层数最多的盟约」加层',
+            AppColors.textDim, generic),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceAlt.withValues(alpha: 0.5),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _step(
+                '1',
+                '先激活',
+                '同时上场 ${bond.activeCount} 名不同的【${bond.name}】干员（同名只算 1 名）才会激活。层数在整场模拟里保留，但未激活时不生效，所以先把人数凑够。',
               ),
+              const SizedBox(height: 8),
+              _step(
+                '2',
+                '再叠层',
+                '${stackers.length} 名干员能提供层数：${_catSummary(rest, '休整期')}${_catSummary(bench, '整备区')}${_catSummary(acquire, '买入')}${_catSummary(combat, '战斗中')}${generic.isEmpty ? '' : '，另有 ${generic.length} 名通用叠层干员'}。',
+              ),
+              const SizedBox(height: 8),
+              _step(
+                '3',
+                '攒精锐',
+                '精锐特质收益基本是普通的两倍，叠层干员优先升精锐再叠；单次叠加的干员重复买入也能重复结算。',
+              ),
+            ],
+          ),
+        ),
+        for (final g in groups) ...[
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Container(
+                width: 4,
+                height: 14,
+                decoration: BoxDecoration(
+                    color: g.color, borderRadius: BorderRadius.circular(2)),
+              ),
+              const SizedBox(width: 8),
+              Text(g.title,
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w700)),
+              const SizedBox(width: 6),
+              Text('${g.items.length} 名',
+                  style:
+                      TextStyle(fontSize: 11, color: g.color)),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(g.subtitle,
+              style: const TextStyle(fontSize: 11, color: AppColors.textDim)),
+          const SizedBox(height: 8),
+          for (final s in g.items)
+            _StackerTile(season: season, entry: s, bond: bond, color: g.color),
+        ],
+      ],
+    );
+  }
+
+  String _catSummary(List<StackerEntry> list, String label) =>
+      list.isEmpty ? '' : '$label ${list.length} 名、';
+
+  Widget _step(String index, String title, String body) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 16,
+          height: 16,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.accent.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(5),
+          ),
+          child: Text(index,
+              style: const TextStyle(
+                  fontSize: 10,
+                  color: AppColors.accent,
+                  fontWeight: FontWeight.w700)),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title,
+                  style: const TextStyle(
+                      fontSize: 12.5, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 2),
+              Text(body,
+                  style: const TextStyle(
+                      fontSize: 11.5,
+                      height: 1.5,
+                      color: AppColors.textDim)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StackerGroup {
+  final String title;
+  final String subtitle;
+  final Color color;
+  final List<StackerEntry> items;
+
+  const _StackerGroup(this.title, this.subtitle, this.color, this.items);
+}
+
+class _StackerTile extends StatelessWidget {
+  final SeasonData season;
+  final StackerEntry entry;
+  final Bond bond;
+  final Color color;
+
+  const _StackerTile(
+      {required this.season,
+      required this.entry,
+      required this.bond,
+      this.color = AppColors.accent});
+
+  @override
+  Widget build(BuildContext context) {
+    final ch = entry.char;
+    final n = ch.traitNormal;
+    final e = ch.traitElite;
+    final same = n?.desc.trim() == e?.desc.trim();
+    return HoverCard(
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => CharDetailPage(season: season, char: ch),
+      )),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      radius: 10,
+      color: AppColors.surfaceAlt.withValues(alpha: 0.55),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              RankBadge(ch.rank, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(ch.name,
+                        style: const TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.w600)),
+                    if (entry.type.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: (entry.type.contains('单次')
+                                  ? AppColors.accent
+                                  : AppColors.cyan)
+                              .withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          entry.specific
+                              ? entry.type
+                              : '${entry.type} · 通用',
+                          style: TextStyle(
+                              fontSize: 10,
+                              color: entry.type.contains('单次')
+                                  ? AppColors.accent
+                                  : AppColors.cyan),
+                        ),
+                      ),
+                    if (entry.normalGain.isNotEmpty)
+                      _gainChip(entry.normalGain, color),
+                    if (entry.eliteBetter)
+                      _gainChip('精锐 ${entry.eliteGain}', AppColors.accent),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Icon(Icons.chevron_right,
+                  size: 16, color: AppColors.textDim),
             ],
           ),
           const SizedBox(height: 6),
@@ -555,6 +903,102 @@ class _StackerTile extends StatelessWidget {
       ),
     );
   }
+
+  Widget _gainChip(String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(text,
+          style: TextStyle(fontSize: 10, color: color)),
+    );
+  }
+}
+
+/// 搭配推荐：把「重叠几个」翻译成「能不能双开、还差几个」
+class _SynergyBlock extends StatelessWidget {
+  final SeasonData season;
+  final Bond bond;
+  final List<Synergy> synergies;
+
+  const _SynergyBlock(
+      {required this.season, required this.bond, required this.synergies});
+
+  @override
+  Widget build(BuildContext context) {
+    if (synergies.isEmpty) {
+      return const EmptyHint('暂无搭配数据');
+    }
+
+    // 直接能双开或只差 1 人的，凑成推荐组合
+    final picks = synergies
+        .where((s) => s.gap <= 1 && s.bond.members.isNotEmpty)
+        .take(3)
+        .toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '重叠 = 本盟约成员里同时属于对方盟约的干员。重叠人数已经达到对方激活人数的，同一套阵容就能双开；不够的，看还差几名、用谁补。',
+          style: TextStyle(
+              fontSize: 11.5,
+              height: 1.5,
+              color: AppColors.textDim.withValues(alpha: 0.9)),
+        ),
+        if (picks.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.green.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(
+                  color: AppColors.green.withValues(alpha: 0.35)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.check_circle_outline,
+                        size: 14, color: AppColors.green),
+                    const SizedBox(width: 6),
+                    const Text('推荐组合',
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.green)),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  [bond.name, ...picks.map((s) => s.bond.name)].join(' + '),
+                  style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      height: 1.4),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  picks.every((s) => s.gap == 0)
+                      ? '这几条盟约的激活人数都能被现有阵容覆盖，补位成本最低。'
+                      : '其中 ${picks.where((s) => s.gap == 0).length} 条可直接双开，其余各差 1 名，按下方补位建议挑一个低阶干员即可。',
+                  style: const TextStyle(
+                      fontSize: 11, height: 1.5, color: AppColors.textDim),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 10),
+        for (final s in synergies) _SynergyTile(season: season, synergy: s),
+      ],
+    );
+  }
 }
 
 class _SynergyTile extends StatelessWidget {
@@ -571,20 +1015,16 @@ class _SynergyTile extends StatelessWidget {
     final more = synergy.overlap.length > 4
         ? ' 等 ${synergy.overlap.length} 人'
         : '';
-    return InkWell(
+    final ok = synergy.canDoubleOpen;
+    return HoverCard(
       onTap: () => Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => BondDetailPage(season: season, bond: b),
       )),
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceAlt.withValues(alpha: 0.55),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
-        ),
-        child: Row(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      radius: 10,
+      color: AppColors.surfaceAlt.withValues(alpha: 0.55),
+      child: Row(
           children: [
             Container(
               width: 34,
@@ -617,23 +1057,108 @@ class _SynergyTile extends StatelessWidget {
                               fontSize: 10,
                               color: c.withValues(alpha: 0.85))),
                       const Spacer(),
-                      Text('重叠 ${synergy.overlap.length} 人',
-                          style: TextStyle(fontSize: 11.5, color: c)),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: (ok ? AppColors.green : AppColors.accent)
+                              .withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: Text(
+                          ok ? '可直接双开' : '还差 ${synergy.gap} 名',
+                          style: TextStyle(
+                              fontSize: 10,
+                              color: ok
+                                  ? AppColors.green
+                                  : AppColors.accent),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 3),
-                  Text('$names$more',
-                      style: const TextStyle(
-                          fontSize: 11.5, color: AppColors.textDim),
+                  Text(
+                    synergy.overlap.isEmpty
+                        ? '暂无重叠干员'
+                        : '重叠：$names$more',
+                    style: const TextStyle(
+                        fontSize: 11.5, color: AppColors.textDim),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (!ok && synergy.filler != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      '还差 ${synergy.gap} 名，可补 ${synergy.filler!.name}（${synergy.filler!.rank} 阶）等低阶干员',
+                      style: TextStyle(
+                          fontSize: 11,
+                          color: AppColors.textDim.withValues(alpha: 0.85)),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ],
               ),
             ),
             const Icon(Icons.chevron_right,
                 size: 18, color: AppColors.textDim),
           ],
-        ),
+      ),
+    );
+  }
+}
+
+/// 相关策略
+class _StrategyLinks extends StatelessWidget {
+  final List<Strategy> strategies;
+  final Bond bond;
+
+  const _StrategyLinks({required this.strategies, required this.bond});
+
+  @override
+  Widget build(BuildContext context) {
+    return SectionCard(
+      title: '相关策略',
+      icon: Icons.style_outlined,
+      trailing: Text('${strategies.length} 个',
+          style: const TextStyle(fontSize: 11.5, color: AppColors.textDim)),
+      child: Column(
+        children: [
+          for (final s in strategies.take(8))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2),
+                    child: Icon(Icons.style_outlined,
+                        size: 14, color: AppColors.cyan),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                            '${s.partner.isEmpty ? '' : '${s.partner} · '}${s.name}',
+                            style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 3),
+                        RichDesc(s.desc,
+                            maxLines: 3,
+                            style: const TextStyle(
+                                fontSize: 12,
+                                height: 1.5,
+                                color: AppColors.textDim)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

@@ -240,25 +240,18 @@ class _CharCard extends StatelessWidget {
         .map((id) => season.bondById[id]?.name)
         .whereType<String>()
         .toList();
-    return Material(
+    return HoverCard(
+      onTap: onTap,
+      radius: 12,
+      padding: const EdgeInsets.fromLTRB(10, 9, 10, 8),
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(10, 9, 10, 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.border),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [c.withValues(alpha: 0.10), AppColors.surface],
-              stops: const [0, 0.6],
-            ),
-          ),
-          child: Column(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [c.withValues(alpha: 0.10), AppColors.surface],
+        stops: const [0, 0.6],
+      ),
+      child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
@@ -295,8 +288,6 @@ class _CharCard extends StatelessWidget {
                 ],
               ),
             ],
-          ),
-        ),
       ),
     );
   }

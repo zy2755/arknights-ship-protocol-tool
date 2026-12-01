@@ -159,21 +159,99 @@ class SectionCard extends StatelessWidget {
           Row(
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 17, color: AppColors.accent),
-                const SizedBox(width: 6),
+                Container(
+                  width: 26,
+                  height: 26,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.accent.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  child: Icon(icon, size: 15, color: AppColors.accent),
+                ),
+                const SizedBox(width: 8),
               ],
-              Text(title,
-                  style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.text)),
-              const Spacer(),
+              Expanded(
+                child: Text(title,
+                    style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.text),
+                    overflow: TextOverflow.ellipsis),
+              ),
               ?trailing,
             ],
           ),
+          const SizedBox(height: 10),
+          Divider(height: 1, thickness: 1, color: AppColors.border.withValues(alpha: 0.6)),
           const SizedBox(height: 12),
           child,
         ],
+      ),
+    );
+  }
+}
+
+/// 可点击卡片：桌面端悬停有描边反馈，移动端保留水波纹
+class HoverCard extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? margin;
+  final double radius;
+  final Color color;
+  final Gradient? gradient;
+
+  const HoverCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.padding = const EdgeInsets.all(12),
+    this.margin,
+    this.radius = 12,
+    this.color = AppColors.surfaceAlt,
+    this.gradient,
+  });
+
+  @override
+  State<HoverCard> createState() => _HoverCardState();
+}
+
+class _HoverCardState extends State<HoverCard> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = _hover && widget.onTap != null;
+    return MouseRegion(
+      cursor: widget.onTap == null
+          ? MouseCursor.defer
+          : SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOut,
+        margin: widget.margin,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: widget.color,
+          gradient: widget.gradient,
+          borderRadius: BorderRadius.circular(widget.radius),
+          border: Border.all(
+            color: active
+                ? AppColors.accent.withValues(alpha: 0.5)
+                : AppColors.border.withValues(alpha: 0.8),
+          ),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: widget.onTap,
+            borderRadius: BorderRadius.circular(widget.radius),
+            child: Padding(padding: widget.padding, child: widget.child),
+          ),
+        ),
       ),
     );
   }

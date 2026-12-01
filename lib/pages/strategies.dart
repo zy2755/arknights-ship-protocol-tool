@@ -201,19 +201,12 @@ class _StrategyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    return HoverCard(
+      onTap: onTap,
+      radius: 14,
+      padding: const EdgeInsets.all(14),
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Column(
+      child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
@@ -265,8 +258,6 @@ class _StrategyCard extends StatelessWidget {
                         color: AppColors.textDim)),
               ),
             ],
-          ),
-        ),
       ),
     );
   }

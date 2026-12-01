@@ -49,7 +49,9 @@ ThemeData buildTheme() {
     ),
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.bg,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
+      scrolledUnderElevation: 0,
       centerTitle: false,
       titleTextStyle: TextStyle(
         color: AppColors.text,
@@ -57,6 +59,12 @@ ThemeData buildTheme() {
         fontWeight: FontWeight.w600,
       ),
       iconTheme: IconThemeData(color: AppColors.textDim),
+    ),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+        side: BorderSide(color: AppColors.border),
+      ),
     ),
     cardTheme: CardThemeData(
       color: AppColors.surface,
