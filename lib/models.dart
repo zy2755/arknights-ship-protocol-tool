@@ -479,6 +479,7 @@ class Upcoming {
   final String title;
   final String date;
   final String seasonId;
+  final bool applied;
   final String summary;
   final List<UpcomingEntry> bonds;
   final List<UpcomingEntry> strategies;
@@ -493,6 +494,7 @@ class Upcoming {
     required this.title,
     required this.date,
     required this.seasonId,
+    required this.applied,
     required this.summary,
     required this.bonds,
     required this.strategies,
@@ -507,6 +509,7 @@ class Upcoming {
         title: j['title'] ?? '',
         date: j['date'] ?? '',
         seasonId: j['season'] ?? '',
+        applied: j['applied'] ?? false,
         summary: j['summary'] ?? '',
         bonds: (j['bonds'] as List? ?? const [])
             .map((e) => UpcomingEntry.fromJson(Map<String, dynamic>.from(e)))

@@ -339,7 +339,7 @@ class _UpcomingSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SectionCard(
-      title: upcoming.title,
+      title: upcoming.applied ? '${upcoming.title}（已生效）' : upcoming.title,
       icon: Icons.new_releases_outlined,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -375,8 +375,11 @@ class _UpcomingSection extends StatelessWidget {
             '调整特质：${upcoming.charsTraitChanged.join('、')}',
           ]),
           const SizedBox(height: 12),
-          const Text('详细数值请在 12 月 2 日更新后，以游戏内【协议数据库】为准。',
-              style: TextStyle(
+          Text(
+              upcoming.applied
+                  ? '本次调整已随 12 月 2 日版本更新生效，工具数据已同步；标注为“整理中”的盟约详细数值以游戏内【协议数据库】为准。'
+                  : '详细数值请在 12 月 2 日更新后，以游戏内【协议数据库】为准。',
+              style: const TextStyle(
                   fontSize: 11, color: AppColors.textDim, height: 1.4)),
         ],
       ),

@@ -112,7 +112,8 @@ class _BondCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = bond.isCore ? AppColors.core : AppColors.regular;
     final text = bond.wikiDesc.isNotEmpty ? bond.wikiDesc : bond.desc;
-    final changed = upcoming?.isBondChanged(bond.name) ?? false;
+    final changed = !(upcoming?.applied ?? false) &&
+        (upcoming?.isBondChanged(bond.name) ?? false);
     return HoverCard(
       onTap: onTap,
       radius: 14,
@@ -307,7 +308,8 @@ class _BondDetailPageState extends State<BondDetailPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-              if (widget.upcoming?.isBondChanged(bond.name) ?? false) ...[
+              if ((widget.upcoming?.isBondChanged(bond.name) ?? false) &&
+                  !(widget.upcoming?.applied ?? true)) ...[
                 _UpcomingBanner(note: widget.upcoming!.bondNote(bond.name)!),
                 const SizedBox(height: 14),
               ],
@@ -515,6 +517,23 @@ class _EffectBlock extends StatelessWidget {
           RichDesc(bond.wikiDesc,
               style: const TextStyle(
                   fontSize: 13, height: 1.6, color: AppColors.textDim)),
+        ],
+        if (bond.wikiDesc.isEmpty) ...[
+          const SizedBox(height: 10),
+          const Row(
+            children: [
+              Icon(Icons.hourglass_empty,
+                  size: 13, color: AppColors.textDim),
+              SizedBox(width: 5),
+              Expanded(
+                child: Text('详细数值整理中，当前以游戏内【协议数据库】为准。',
+                    style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.4,
+                        color: AppColors.textDim)),
+              ),
+            ],
+          ),
         ],
       ],
     );
