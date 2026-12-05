@@ -14,14 +14,44 @@ void main() {
     return data!;
   }
 
-  testWidgets('谢拉格详情页：词条、教程、搭配都能渲染', (tester) async {
+  testWidgets('核心盟约详情页：词条、教程、搭配都能渲染', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
 
     final data = await loadData(tester);
-    final season = data.seasons.firstWhere((s) => s.id == 'seq1');
-    final bond = season.bonds.firstWhere((b) => b.name == '谢拉格');
+    final real = data.seasons.firstWhere((s) => s.id == 'seq1');
+    final bond = real.coreBonds.first;
+
+    // 12.2 数据重抓后 spdata.json 不再带 glossary 字段（往期整理内容下架），
+    // 这里注入一条合成词条，保证「相关词条」区块的渲染覆盖不随数据漂移失效。
+    final season = SeasonData(
+      id: real.id,
+      name: real.name,
+      subtitle: real.subtitle,
+      bonds: real.bonds,
+      chars: real.chars,
+      strategies: real.strategies,
+      modes: real.modes,
+      glossary: [
+        GlossaryEntry(
+          id: 'g_test',
+          name: '不眠雪山',
+          category: '召唤物',
+          desc: '盟约参见词条：<@ba.vup>不眠雪山</> 在场时提供额外控制。',
+          stats: const [
+            GlossaryStat(label: '生命值', value: '5000'),
+            GlossaryStat(label: '攻击力', value: '0'),
+          ],
+          sections: const [
+            GlossarySection(title: '形态', body: '雪山形态持续至战斗结束。'),
+          ],
+          bonds: [bond.id],
+          keywords: const ['不眠雪山'],
+          source: 'PRTS 维基',
+        ),
+      ],
+    );
 
     await tester.pumpWidget(MaterialApp(
       theme: buildTheme(),
@@ -37,6 +67,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('相关词条'), findsOneWidget);
     expect(find.textContaining('不眠雪山'), findsWidgets);
+    expect(find.text('5000'), findsOneWidget);
 
     // 教程区
     await tester.scrollUntilVisible(find.text('叠层教程'), 300,
@@ -53,14 +84,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('炎详情页：四格统计点击可跳转且不报错', (tester) async {
+  testWidgets('核心盟约详情页：四格统计点击可跳转且不报错', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
 
     final data = await loadData(tester);
     final season = data.seasons.firstWhere((s) => s.id == 'seq1');
-    final bond = season.bonds.firstWhere((b) => b.name == '炎');
+    final bond = season.coreBonds.first;
 
     await tester.pumpWidget(MaterialApp(
       theme: buildTheme(),
@@ -107,7 +138,12 @@ void main() {
   testWidgets('叠层教程能解析层数收益与分组', (tester) async {
     final data = await loadData(tester);
     final season = data.seasons.firstWhere((s) => s.id == 'seq1');
-    final bond = season.bonds.firstWhere((b) => b.name == '炎');
+    // 选一个确有「获得时叠层且带数值收益」的盟约，不依赖具体专名
+    final bond = season.bonds.firstWhere(
+      (b) => season
+          .stackersOf(b)
+          .any((s) => s.category == 'acquire' && s.normalGain.startsWith('+')),
+    );
     final stackers = season.stackersOf(bond);
 
     expect(stackers, isNotEmpty);
@@ -118,7 +154,10 @@ void main() {
   testWidgets('搭配推荐能给出双开结论与补位建议', (tester) async {
     final data = await loadData(tester);
     final season = data.seasons.firstWhere((s) => s.id == 'seq1');
-    final bond = season.bonds.firstWhere((b) => b.name == '炎');
+    // 选一个存在「有缺口且能给出补位干员」余地的盟约
+    final bond = season.bonds.firstWhere(
+      (b) => season.synergiesOf(b).any((s) => s.gap > 0 && s.filler != null),
+    );
     final synergies = season.synergiesOf(bond);
 
     expect(synergies, isNotEmpty);

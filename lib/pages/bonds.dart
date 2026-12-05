@@ -20,6 +20,7 @@ class BondsPage extends StatefulWidget {
 class _BondsPageState extends State<BondsPage> {
   @override
   Widget build(BuildContext context) {
+    AppColors.of(context);
     final core = widget.season.coreBonds;
     final regular = widget.season.regularBonds;
     return LayoutBuilder(builder: (context, constr) {
@@ -28,46 +29,27 @@ class _BondsPageState extends State<BondsPage> {
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          _groupTitle('核心盟约', '${core.length} 个 · 以地区划分，决定队伍主轴', AppColors.core),
-          _grid(core, cols),
+          GroupHeader(
+              title: '核心盟约',
+              sub: '${core.length} 个 · 以地区划分，决定队伍主轴',
+              color: AppColors.current.core,
+              code: 'CORE'),
+          _grid(context, core, cols),
           const SizedBox(height: 20),
-          _groupTitle('附加盟约', '${regular.length} 个 · 与核心盟约叠加搭配', AppColors.regular),
-          _grid(regular, cols),
+          GroupHeader(
+              title: '附加盟约',
+              sub: '${regular.length} 个 · 与核心盟约叠加搭配',
+              color: AppColors.current.regular,
+              code: 'AUX'),
+          _grid(context, regular, cols),
         ],
       );
     });
   }
 
-  Widget _groupTitle(String title, String sub, Color color) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10, top: 4),
-      child: Row(
-        children: [
-          Container(
-            width: 4,
-            height: 18,
-            decoration: BoxDecoration(
-                color: color, borderRadius: BorderRadius.circular(2)),
-          ),
-          const SizedBox(width: 8),
-          Text(title,
-              style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.text)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(sub,
-                style:
-                    const TextStyle(fontSize: 12, color: AppColors.textDim),
-                overflow: TextOverflow.ellipsis),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _grid(List<Bond> bonds, int cols) {
+  Widget _grid(BuildContext context, List<Bond> bonds, int cols) {
+    // 跟随系统字体缩放，避免大字号时三行描述被裁切
+    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -76,7 +58,8 @@ class _BondsPageState extends State<BondsPage> {
         crossAxisCount: cols,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        mainAxisExtent: 128,
+        // 128 时第三行描述会被裁掉半行字形，150 保证三行完整 + 省略号
+        mainAxisExtent: 150 * scale,
       ),
       itemBuilder: (context, i) {
         final b = bonds[i];
@@ -110,7 +93,8 @@ class _BondCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = bond.isCore ? AppColors.core : AppColors.regular;
+    AppColors.of(context);
+    final c = bond.isCore ? AppColors.current.core : AppColors.current.regular;
     final text = bond.wikiDesc.isNotEmpty ? bond.wikiDesc : bond.desc;
     final changed = !(upcoming?.applied ?? false) &&
         (upcoming?.isBondChanged(bond.name) ?? false);
@@ -118,14 +102,14 @@ class _BondCard extends StatelessWidget {
       onTap: onTap,
       radius: 14,
       padding: const EdgeInsets.all(14),
-      color: AppColors.surface,
+      color: AppColors.current.surface,
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
           c.withValues(alpha: 0.10),
-          AppColors.surface,
-          AppColors.surface,
+          AppColors.current.surface,
+          AppColors.current.surface,
         ],
         stops: const [0, 0.55, 1],
       ),
@@ -136,35 +120,36 @@ class _BondCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(bond.name,
-                        style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.text)),
+                        style: headingStyle(
+                            size: 17,
+                            weight: FontWeight.w700,
+                            color: AppColors.current.text)),
                   ),
                   if (changed)
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppColors.red.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(5),
-                        border: Border.all(
-                            color: AppColors.red.withValues(alpha: 0.5)),
+                      decoration: chamferBox(
+                        cut: 4,
+                        color: AppColors.current.red.withValues(alpha: 0.14),
+                        side: BorderSide(
+                            color: AppColors.current.red.withValues(alpha: 0.5)),
                       ),
-                      child: const Text('12.2 更新',
+                      child: Text('12.2 更新',
                           style: TextStyle(
-                              fontSize: 9.5, color: AppColors.red)),
+                              fontSize: 9.5, color: AppColors.current.red)),
                     ),
                   const SizedBox(width: 6),
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
+                    decoration: chamferBox(
+                      cut: 4,
                       color: c.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(5),
+                      side: BorderSide(color: c.withValues(alpha: 0.35)),
                     ),
                     child: Text('激活 ${bond.activeCount}',
-                        style: TextStyle(fontSize: 11, color: c)),
+                        style: mono(size: 10.5, color: c, spacing: 0.2)),
                   ),
                 ],
               ),
@@ -172,11 +157,10 @@ class _BondCard extends StatelessWidget {
               Row(
                 children: [
                   Icon(Icons.people_alt_outlined,
-                      size: 12, color: AppColors.textDim),
+                      size: 12, color: AppColors.current.textDim),
                   const SizedBox(width: 4),
                   Text('$memberCount 名干员',
-                      style: const TextStyle(
-                          fontSize: 11, color: AppColors.textDim)),
+                      style: mono(size: 10.5)),
                 ],
               ),
               const SizedBox(height: 8),
@@ -184,8 +168,8 @@ class _BondCard extends StatelessWidget {
                 child: RichDesc(
                   text,
                   maxLines: 3,
-                  style: const TextStyle(
-                      fontSize: 11.5, height: 1.45, color: AppColors.textDim),
+                  style: TextStyle(
+                      fontSize: 11.5, height: 1.45, color: AppColors.current.textDim),
                 ),
               ),
             ],
@@ -249,9 +233,10 @@ class _BondDetailPageState extends State<BondDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    AppColors.of(context);
     final season = widget.season;
     final bond = widget.bond;
-    final c = bond.isCore ? AppColors.core : AppColors.regular;
+    final c = bond.isCore ? AppColors.current.core : AppColors.current.regular;
     final members = season.membersOf(bond);
     final stackers = season.stackersOf(bond);
     final synergies = season.synergiesOf(bond);
@@ -260,22 +245,24 @@ class _BondDetailPageState extends State<BondDetailPage> {
     const maxW = 920.0;
 
     return Scaffold(
+      backgroundColor: AppColors.current.bg,
       appBar: AppBar(
         title: Row(
           children: [
             Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+              width: 9,
+              height: 9,
+              decoration: chamferBox(cut: 2.5, color: c, side: BorderSide.none),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 9),
             Text(bond.name),
-            const SizedBox(width: 8),
+            const SizedBox(width: 9),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(
+              decoration: chamferBox(
+                cut: 4,
                 color: c.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(5),
+                side: BorderSide(color: c.withValues(alpha: 0.35)),
               ),
               child: Text(bond.isCore ? '核心盟约' : '附加盟约',
                   style: TextStyle(fontSize: 10.5, color: c)),
@@ -290,14 +277,17 @@ class _BondDetailPageState extends State<BondDetailPage> {
                 duration: const Duration(milliseconds: 320),
                 curve: Curves.easeOutCubic,
               ),
-              backgroundColor: AppColors.surfaceAlt,
-              foregroundColor: AppColors.text,
+              backgroundColor: AppColors.current.surfaceAlt,
+              foregroundColor: AppColors.current.text,
               elevation: 2,
               tooltip: '回到顶部',
               child: const Icon(Icons.arrow_upward, size: 18),
             )
           : null,
-      body: Center(
+      body: Stack(
+        children: [
+          Positioned.fill(child: GridBackdrop()),
+          Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: maxW),
           // 用 SingleChildScrollView：整页一次构建，跳转锚点才拿得到 context
@@ -330,7 +320,7 @@ class _BondDetailPageState extends State<BondDetailPage> {
                         icon: Icons.groups_2_outlined,
                         label: '所属干员',
                         value: '${members.length}',
-                        color: AppColors.text,
+                        color: AppColors.current.text,
                         onTap: () => _jumpTo(_membersKey)),
                   ),
                   const SizedBox(width: 8),
@@ -339,7 +329,7 @@ class _BondDetailPageState extends State<BondDetailPage> {
                         icon: Icons.school_outlined,
                         label: '叠层来源',
                         value: '${stackers.length}',
-                        color: AppColors.cyan,
+                        color: AppColors.current.cyan,
                         onTap: () => _jumpTo(_stackKey)),
                   ),
                   const SizedBox(width: 8),
@@ -348,7 +338,7 @@ class _BondDetailPageState extends State<BondDetailPage> {
                         icon: Icons.hub_outlined,
                         label: '可搭配',
                         value: '${synergies.length}',
-                        color: AppColors.regular,
+                        color: AppColors.current.regular,
                         onTap: () => _jumpTo(_synergyKey)),
                   ),
                 ],
@@ -368,8 +358,8 @@ class _BondDetailPageState extends State<BondDetailPage> {
                   title: '相关词条',
                   icon: Icons.menu_book_outlined,
                   trailing: Text('盟约效果里「参见」的内容',
-                      style: const TextStyle(
-                          fontSize: 11, color: AppColors.textDim)),
+                      style: TextStyle(
+                          fontSize: 11, color: AppColors.current.textDim)),
                   child: Column(
                     children: [
                       for (final g in glossary) _GlossaryBlock(entry: g),
@@ -385,8 +375,8 @@ class _BondDetailPageState extends State<BondDetailPage> {
                 title: '叠层教程',
                 icon: Icons.school_outlined,
                 trailing: Text('${stackers.length} 名干员',
-                    style: const TextStyle(
-                        fontSize: 11.5, color: AppColors.textDim)),
+                    style: TextStyle(
+                        fontSize: 11.5, color: AppColors.current.textDim)),
                 child: _Tutorial(
                   season: season,
                   bond: bond,
@@ -414,8 +404,8 @@ class _BondDetailPageState extends State<BondDetailPage> {
                 title: '所属干员',
                 icon: Icons.groups_2_outlined,
                 trailing: Text('${members.length} 名',
-                    style: const TextStyle(
-                        fontSize: 11.5, color: AppColors.textDim)),
+                    style: TextStyle(
+                        fontSize: 11.5, color: AppColors.current.textDim)),
                 child: members.isEmpty
                     ? const EmptyHint('此盟约不限定所属干员')
                     : _MembersByRank(season: season, members: members),
@@ -430,6 +420,8 @@ class _BondDetailPageState extends State<BondDetailPage> {
             ),
           ),
         ),
+          ),
+        ],
       ),
     );
   }
@@ -442,21 +434,19 @@ class _BondDetailPageState extends State<BondDetailPage> {
     required VoidCallback onTap,
   }) {
     return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(12),
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
         mouseCursor: SystemMouseCursors.click,
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.border),
+          decoration: chamferBox(
+            cut: 10,
+            side: BorderSide(color: AppColors.current.border),
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [color.withValues(alpha: 0.10), AppColors.surface],
+              colors: [color.withValues(alpha: 0.10), AppColors.current.surface],
             ),
           ),
           child: Column(
@@ -465,12 +455,13 @@ class _BondDetailPageState extends State<BondDetailPage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(icon, size: 12, color: color.withValues(alpha: 0.9)),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 5),
                   Text(value,
-                      style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
+                      style: mono(
+                          size: 20,
                           color: color,
+                          weight: FontWeight.w700,
+                          spacing: 0,
                           height: 1.1)),
                 ],
               ),
@@ -479,10 +470,10 @@ class _BondDetailPageState extends State<BondDetailPage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(label,
-                      style: const TextStyle(
-                          fontSize: 11, color: AppColors.textDim)),
+                      style: TextStyle(
+                          fontSize: 11, color: AppColors.current.textDim)),
                   const SizedBox(width: 2),
-                  const Icon(Icons.south, size: 9, color: AppColors.textDim),
+                  Icon(Icons.south, size: 9, color: AppColors.current.textDim),
                 ],
               ),
             ],
@@ -501,6 +492,7 @@ class _EffectBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    AppColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -508,29 +500,29 @@ class _EffectBlock extends StatelessWidget {
         if (bond.wikiDesc.isNotEmpty &&
             bond.wikiDesc.trim() != bond.desc.trim()) ...[
           const SizedBox(height: 10),
-          const Text('详细数值',
+          Text('详细数值',
               style: TextStyle(
                   fontSize: 12,
-                  color: AppColors.accent,
+                  color: AppColors.current.accent,
                   fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           RichDesc(bond.wikiDesc,
-              style: const TextStyle(
-                  fontSize: 13, height: 1.6, color: AppColors.textDim)),
+              style: TextStyle(
+                  fontSize: 13, height: 1.6, color: AppColors.current.textDim)),
         ],
         if (bond.wikiDesc.isEmpty) ...[
           const SizedBox(height: 10),
-          const Row(
+          Row(
             children: [
               Icon(Icons.hourglass_empty,
-                  size: 13, color: AppColors.textDim),
+                  size: 13, color: AppColors.current.textDim),
               SizedBox(width: 5),
               Expanded(
                 child: Text('详细数值整理中，当前以游戏内【协议数据库】为准。',
                     style: TextStyle(
                         fontSize: 11.5,
                         height: 1.4,
-                        color: AppColors.textDim)),
+                        color: AppColors.current.textDim)),
               ),
             ],
           ),
@@ -548,20 +540,21 @@ class _GlossaryBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    AppColors.of(context);
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceAlt.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
+      decoration: chamferBox(
+        cut: 8,
+        color: AppColors.current.surfaceAlt.withValues(alpha: 0.55),
+        side: BorderSide(color: AppColors.current.border.withValues(alpha: 0.7)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.pest_control_outlined,
-                  size: 15, color: AppColors.cyan),
+              Icon(Icons.pest_control_outlined,
+                  size: 15, color: AppColors.current.cyan),
               const SizedBox(width: 6),
               Text(entry.name,
                   style: const TextStyle(
@@ -569,16 +562,16 @@ class _GlossaryBlock extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(entry.category,
-                    style: const TextStyle(
-                        fontSize: 10.5, color: AppColors.cyan),
+                    style: TextStyle(
+                        fontSize: 10.5, color: AppColors.current.cyan),
                     overflow: TextOverflow.ellipsis),
               ),
             ],
           ),
           const SizedBox(height: 8),
           RichDesc(entry.desc,
-              style: const TextStyle(
-                  fontSize: 12.5, height: 1.55, color: AppColors.text)),
+              style: TextStyle(
+                  fontSize: 12.5, height: 1.55, color: AppColors.current.text)),
           const SizedBox(height: 10),
           Wrap(
             spacing: 6,
@@ -589,25 +582,26 @@ class _GlossaryBlock extends StatelessWidget {
                   width: 100,
                   padding: const EdgeInsets.symmetric(
                       horizontal: 8, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: AppColors.bg.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(7),
-                    border: Border.all(
-                        color: AppColors.border.withValues(alpha: 0.7)),
+                  decoration: chamferBox(
+                    cut: 5,
+                    color: AppColors.current.bg.withValues(alpha: 0.5),
+                    side: BorderSide(
+                        color: AppColors.current.border.withValues(alpha: 0.7)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(s.value,
-                          style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.cyan,
+                          style: mono(
+                              size: 13,
+                              color: AppColors.current.cyan,
+                              weight: FontWeight.w700,
+                              spacing: 0,
                               height: 1.2)),
                       const SizedBox(height: 2),
                       Text(s.label,
-                          style: const TextStyle(
-                              fontSize: 10, color: AppColors.textDim)),
+                          style: TextStyle(
+                              fontSize: 10, color: AppColors.current.textDim)),
                     ],
                   ),
                 ),
@@ -616,21 +610,21 @@ class _GlossaryBlock extends StatelessWidget {
           for (final sec in entry.sections) ...[
             const SizedBox(height: 10),
             Text(sec.title,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.accent)),
+                    color: AppColors.current.accent)),
             const SizedBox(height: 4),
             RichDesc(sec.body,
-                style: const TextStyle(
-                    fontSize: 12.5, height: 1.55, color: AppColors.textDim)),
+                style: TextStyle(
+                    fontSize: 12.5, height: 1.55, color: AppColors.current.textDim)),
           ],
           if (entry.source.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text('来源：${entry.source}',
                 style: TextStyle(
                     fontSize: 10.5,
-                    color: AppColors.textDim.withValues(alpha: 0.7))),
+                    color: AppColors.current.textDim.withValues(alpha: 0.7))),
           ],
         ],
       ),
@@ -649,6 +643,7 @@ class _Tutorial extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    AppColors.of(context);
     if (stackers.isEmpty) {
       return const EmptyHint('暂无干员特质可叠加此盟约层数');
     }
@@ -666,22 +661,22 @@ class _Tutorial extends StatelessWidget {
     final groups = <_StackerGroup>[
       if (rest.isNotEmpty)
         _StackerGroup('休整期自动叠层', '每回合结算，放在场上或整备区都能吃到',
-            AppColors.green, rest),
+            AppColors.current.green, rest),
       if (bench.isNotEmpty)
         _StackerGroup('整备区生效', '不占战场格，留在整备区也能加层',
-            AppColors.cyan, bench),
+            AppColors.current.cyan, bench),
       if (acquire.isNotEmpty)
         _StackerGroup('买入即叠层', '获得干员时立刻结算，精锐收益翻倍，可反复买卖',
-            AppColors.accent, acquire),
+            AppColors.current.accent, acquire),
       if (combat.isNotEmpty)
         _StackerGroup('战斗中叠层', '部署、开技能或击倒敌人时结算，需要实际占场',
-            AppColors.regular, combat),
+            AppColors.current.regular, combat),
       if (other.isNotEmpty)
-        _StackerGroup('其他方式', '按各自特质的触发条件结算', AppColors.textDim,
+        _StackerGroup('其他方式', '按各自特质的触发条件结算', AppColors.current.textDim,
             other),
       if (generic.isNotEmpty)
         _StackerGroup('通用叠层', '不限盟约，给「已激活且层数最多的盟约」加层',
-            AppColors.textDim, generic),
+            AppColors.current.textDim, generic),
     ];
 
     return Column(
@@ -689,10 +684,10 @@ class _Tutorial extends StatelessWidget {
       children: [
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceAlt.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
+          decoration: chamferBox(
+            cut: 8,
+            color: AppColors.current.surfaceAlt.withValues(alpha: 0.5),
+            side: BorderSide(color: AppColors.current.border.withValues(alpha: 0.7)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -739,7 +734,7 @@ class _Tutorial extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(g.subtitle,
-              style: const TextStyle(fontSize: 11, color: AppColors.textDim)),
+              style: TextStyle(fontSize: 11, color: AppColors.current.textDim)),
           const SizedBox(height: 8),
           for (final s in g.items)
             _StackerTile(season: season, entry: s, bond: bond, color: g.color),
@@ -759,15 +754,13 @@ class _Tutorial extends StatelessWidget {
           width: 16,
           height: 16,
           alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppColors.accent.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(5),
+          decoration: chamferBox(
+            cut: 4,
+            color: AppColors.current.accent.withValues(alpha: 0.16),
+            side: BorderSide(color: AppColors.current.accent.withValues(alpha: 0.35)),
           ),
           child: Text(index,
-              style: const TextStyle(
-                  fontSize: 10,
-                  color: AppColors.accent,
-                  fontWeight: FontWeight.w700)),
+              style: mono(size: 10, color: AppColors.current.accent, spacing: 0)),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -779,10 +772,10 @@ class _Tutorial extends StatelessWidget {
                       fontSize: 12.5, fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
               Text(body,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 11.5,
                       height: 1.5,
-                      color: AppColors.textDim)),
+                      color: AppColors.current.textDim)),
             ],
           ),
         ),
@@ -804,16 +797,17 @@ class _StackerTile extends StatelessWidget {
   final SeasonData season;
   final StackerEntry entry;
   final Bond bond;
-  final Color color;
+  final Color? color;
 
   const _StackerTile(
       {required this.season,
       required this.entry,
       required this.bond,
-      this.color = AppColors.accent});
+      this.color});
 
   @override
   Widget build(BuildContext context) {
+    AppColors.of(context);
     final ch = entry.char;
     final n = ch.traitNormal;
     final e = ch.traitElite;
@@ -825,7 +819,7 @@ class _StackerTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(10),
       radius: 10,
-      color: AppColors.surfaceAlt.withValues(alpha: 0.55),
+      color: AppColors.current.surfaceAlt.withValues(alpha: 0.55),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -846,12 +840,13 @@ class _StackerTile extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 6, vertical: 1),
-                        decoration: BoxDecoration(
+                        decoration: chamferBox(
+                          cut: 3,
                           color: (entry.type.contains('单次')
-                                  ? AppColors.accent
-                                  : AppColors.cyan)
+                                  ? AppColors.current.accent
+                                  : AppColors.current.cyan)
                               .withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(4),
+                          side: BorderSide.none,
                         ),
                         child: Text(
                           entry.specific
@@ -860,20 +855,20 @@ class _StackerTile extends StatelessWidget {
                           style: TextStyle(
                               fontSize: 10,
                               color: entry.type.contains('单次')
-                                  ? AppColors.accent
-                                  : AppColors.cyan),
+                                  ? AppColors.current.accent
+                                  : AppColors.current.cyan),
                         ),
                       ),
                     if (entry.normalGain.isNotEmpty)
-                      _gainChip(entry.normalGain, color),
+                      _gainChip(entry.normalGain, color ?? AppColors.current.accent),
                     if (entry.eliteBetter)
-                      _gainChip('精锐 ${entry.eliteGain}', AppColors.accent),
+                      _gainChip('精锐 ${entry.eliteGain}', AppColors.current.accent),
                   ],
                 ),
               ),
               const SizedBox(width: 6),
-              const Icon(Icons.chevron_right,
-                  size: 16, color: AppColors.textDim),
+              Icon(Icons.chevron_right,
+                  size: 16, color: AppColors.current.textDim),
             ],
           ),
           const SizedBox(height: 6),
@@ -884,15 +879,15 @@ class _StackerTile extends StatelessWidget {
                 SizedBox(
                   width: 34,
                   child: Text(same ? '特质' : '普通',
-                      style: const TextStyle(
-                          fontSize: 10.5, color: AppColors.textDim)),
+                      style: TextStyle(
+                          fontSize: 10.5, color: AppColors.current.textDim)),
                 ),
                 Expanded(
                   child: RichDesc(n.desc,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12.5,
                           height: 1.5,
-                          color: AppColors.text)),
+                          color: AppColors.current.text)),
                 ),
               ],
             ),
@@ -902,18 +897,18 @@ class _StackerTile extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(
+                SizedBox(
                   width: 34,
                   child: Text('精锐',
                       style: TextStyle(
-                          fontSize: 10.5, color: AppColors.accent)),
+                          fontSize: 10.5, color: AppColors.current.accent)),
                 ),
                 Expanded(
                   child: RichDesc(e.desc,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12.5,
                           height: 1.5,
-                          color: AppColors.textDim)),
+                          color: AppColors.current.textDim)),
                 ),
               ],
             ),
@@ -926,12 +921,13 @@ class _StackerTile extends StatelessWidget {
   Widget _gainChip(String text, Color color) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-      decoration: BoxDecoration(
+      decoration: chamferBox(
+        cut: 3,
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(4),
+        side: BorderSide.none,
       ),
       child: Text(text,
-          style: TextStyle(fontSize: 10, color: color)),
+          style: mono(size: 10, color: color, spacing: 0.2)),
     );
   }
 }
@@ -947,6 +943,7 @@ class _SynergyBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    AppColors.of(context);
     if (synergies.isEmpty) {
       return const EmptyHint('暂无搭配数据');
     }
@@ -965,32 +962,32 @@ class _SynergyBlock extends StatelessWidget {
           style: TextStyle(
               fontSize: 11.5,
               height: 1.5,
-              color: AppColors.textDim.withValues(alpha: 0.9)),
+              color: AppColors.current.textDim.withValues(alpha: 0.9)),
         ),
         if (picks.isNotEmpty) ...[
           const SizedBox(height: 10),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppColors.green.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(9),
-              border: Border.all(
-                  color: AppColors.green.withValues(alpha: 0.35)),
+            decoration: chamferBox(
+              cut: 8,
+              color: AppColors.current.green.withValues(alpha: 0.08),
+              side: BorderSide(
+                  color: AppColors.current.green.withValues(alpha: 0.35)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.check_circle_outline,
-                        size: 14, color: AppColors.green),
+                    Icon(Icons.check_circle_outline,
+                        size: 14, color: AppColors.current.green),
                     const SizedBox(width: 6),
-                    const Text('推荐组合',
+                    Text('推荐组合',
                         style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.green)),
+                            color: AppColors.current.green)),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -1006,8 +1003,8 @@ class _SynergyBlock extends StatelessWidget {
                   picks.every((s) => s.gap == 0)
                       ? '这几条盟约的激活人数都能被现有阵容覆盖，补位成本最低。'
                       : '其中 ${picks.where((s) => s.gap == 0).length} 条可直接双开，其余各差 1 名，按下方补位建议挑一个低阶干员即可。',
-                  style: const TextStyle(
-                      fontSize: 11, height: 1.5, color: AppColors.textDim),
+                  style: TextStyle(
+                      fontSize: 11, height: 1.5, color: AppColors.current.textDim),
                 ),
               ],
             ),
@@ -1028,8 +1025,9 @@ class _SynergyTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    AppColors.of(context);
     final b = synergy.bond;
-    final c = b.isCore ? AppColors.core : AppColors.regular;
+    final c = b.isCore ? AppColors.current.core : AppColors.current.regular;
     final names = synergy.overlap.take(4).map((e) => e.name).join('、');
     final more = synergy.overlap.length > 4
         ? ' 等 ${synergy.overlap.length} 人'
@@ -1042,22 +1040,25 @@ class _SynergyTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       radius: 10,
-      color: AppColors.surfaceAlt.withValues(alpha: 0.55),
+      color: AppColors.current.surfaceAlt.withValues(alpha: 0.55),
       child: Row(
           children: [
             Container(
               width: 34,
               height: 34,
               alignment: Alignment.center,
-              decoration: BoxDecoration(
+              decoration: chamferBox(
+                cut: 7,
                 color: c.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: c.withValues(alpha: 0.5)),
+                side: BorderSide(color: c.withValues(alpha: 0.5)),
               ),
               child: Text(
                 b.name.characters.take(1).toString(),
                 style: TextStyle(
-                    fontSize: 15, fontWeight: FontWeight.w700, color: c),
+                    fontSize: 15, fontWeight: FontWeight.w700, color: c,
+                    fontFamily: headingStyle(size: 15).fontFamily,
+                    fontFamilyFallback:
+                        headingStyle(size: 15).fontFamilyFallback),
               ),
             ),
             const SizedBox(width: 10),
@@ -1079,18 +1080,21 @@ class _SynergyTile extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: (ok ? AppColors.green : AppColors.accent)
+                        decoration: chamferBox(
+                          cut: 4,
+                          color: (ok ? AppColors.current.green : AppColors.current.accent)
                               .withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(5),
+                          side: BorderSide(
+                              color: (ok ? AppColors.current.green : AppColors.current.accent)
+                                  .withValues(alpha: 0.35)),
                         ),
                         child: Text(
                           ok ? '可直接双开' : '还差 ${synergy.gap} 名',
                           style: TextStyle(
                               fontSize: 10,
                               color: ok
-                                  ? AppColors.green
-                                  : AppColors.accent),
+                                  ? AppColors.current.green
+                                  : AppColors.current.accent),
                         ),
                       ),
                     ],
@@ -1100,8 +1104,8 @@ class _SynergyTile extends StatelessWidget {
                     synergy.overlap.isEmpty
                         ? '暂无重叠干员'
                         : '重叠：$names$more',
-                    style: const TextStyle(
-                        fontSize: 11.5, color: AppColors.textDim),
+                    style: TextStyle(
+                        fontSize: 11.5, color: AppColors.current.textDim),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -1111,7 +1115,7 @@ class _SynergyTile extends StatelessWidget {
                       '还差 ${synergy.gap} 名，可补 ${synergy.filler!.name}（${synergy.filler!.rank} 阶）等低阶干员',
                       style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.textDim.withValues(alpha: 0.85)),
+                          color: AppColors.current.textDim.withValues(alpha: 0.85)),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1119,8 +1123,8 @@ class _SynergyTile extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right,
-                size: 18, color: AppColors.textDim),
+            Icon(Icons.chevron_right,
+                size: 18, color: AppColors.current.textDim),
           ],
       ),
     );
@@ -1136,11 +1140,12 @@ class _StrategyLinks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    AppColors.of(context);
     return SectionCard(
       title: '相关策略',
       icon: Icons.style_outlined,
       trailing: Text('${strategies.length} 个',
-          style: const TextStyle(fontSize: 11.5, color: AppColors.textDim)),
+          style: TextStyle(fontSize: 11.5, color: AppColors.current.textDim)),
       child: Column(
         children: [
           for (final s in strategies.take(8))
@@ -1149,10 +1154,10 @@ class _StrategyLinks extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 2),
                     child: Icon(Icons.style_outlined,
-                        size: 14, color: AppColors.cyan),
+                        size: 14, color: AppColors.current.cyan),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -1167,10 +1172,10 @@ class _StrategyLinks extends StatelessWidget {
                         const SizedBox(height: 3),
                         RichDesc(s.desc,
                             maxLines: 3,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 12,
                                 height: 1.5,
-                                color: AppColors.textDim)),
+                                color: AppColors.current.textDim)),
                       ],
                     ),
                   ),
@@ -1191,6 +1196,7 @@ class _MembersByRank extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    AppColors.of(context);
     final groups = <int, List<ChessChar>>{};
     for (final c in members) {
       groups.putIfAbsent(c.rank, () => []).add(c);
@@ -1223,15 +1229,14 @@ class _MembersByRank extends StatelessWidget {
                                   CharDetailPage(season: season, char: c),
                             ),
                           ),
-                          borderRadius: BorderRadius.circular(7),
+                          borderRadius: BorderRadius.circular(2),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 9, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceAlt,
-                              borderRadius: BorderRadius.circular(7),
-                              border:
-                                  Border.all(color: AppColors.border),
+                            decoration: chamferBox(
+                              cut: 5,
+                              color: AppColors.current.surfaceAlt,
+                              side: BorderSide(color: AppColors.current.border),
                             ),
                             child: Text(c.name,
                                 style: const TextStyle(fontSize: 12.5)),
@@ -1255,38 +1260,39 @@ class _UpcomingBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    AppColors.of(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: AppColors.red.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.red.withValues(alpha: 0.4)),
+      decoration: chamferBox(
+        cut: 10,
+        color: AppColors.current.red.withValues(alpha: 0.08),
+        side: BorderSide(color: AppColors.current.red.withValues(alpha: 0.4)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.new_releases_outlined,
-              size: 18, color: AppColors.red),
+          Icon(Icons.new_releases_outlined,
+              size: 18, color: AppColors.current.red),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('12.2 平衡性调整前瞻',
+                Text('12.2 平衡性调整前瞻',
                     style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.red)),
+                        color: AppColors.current.red)),
                 const SizedBox(height: 5),
                 Text(note,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12.5,
                         height: 1.5,
-                        color: AppColors.text)),
+                        color: AppColors.current.text)),
                 const SizedBox(height: 4),
-                const Text('精确数值以 12 月 2 日更新后的游戏内【协议数据库】为准。',
+                Text('精确数值以 12 月 2 日更新后的游戏内【协议数据库】为准。',
                     style: TextStyle(
-                        fontSize: 11, color: AppColors.textDim)),
+                        fontSize: 11, color: AppColors.current.textDim)),
               ],
             ),
           ),

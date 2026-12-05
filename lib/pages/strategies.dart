@@ -27,6 +27,7 @@ class _StrategiesPageState extends State<StrategiesPage> {
 
   @override
   Widget build(BuildContext context) {
+    AppColors.of(context);
     final list = widget.season.strategies
         .where((s) =>
             _query.isEmpty ||
@@ -54,12 +55,11 @@ class _StrategiesPageState extends State<StrategiesPage> {
             child: Row(
               children: [
                 Text('共 ${list.length} 个策略',
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.textDim)),
+                    style: mono(size: 11.5)),
                 const Spacer(),
-                const Text('按初始生命值排序',
+                Text('按初始生命值排序',
                     style:
-                        TextStyle(fontSize: 11, color: AppColors.textDim)),
+                        TextStyle(fontSize: 11, color: AppColors.current.textDim)),
               ],
             ),
           ),
@@ -73,7 +73,10 @@ class _StrategiesPageState extends State<StrategiesPage> {
                       crossAxisCount: cols,
                       mainAxisSpacing: 10,
                       crossAxisSpacing: 10,
-                      mainAxisExtent: 150,
+                      mainAxisExtent: 150 *
+                          MediaQuery.textScalerOf(context)
+                              .scale(1)
+                              .clamp(1.0, 1.6),
                     ),
                     itemBuilder: (context, i) {
                       final s = list[i];
@@ -93,10 +96,10 @@ class _StrategiesPageState extends State<StrategiesPage> {
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.border),
+        backgroundColor: AppColors.current.surface,
+        shape: ChamferShape(
+          cut: 14,
+          side: BorderSide(color: AppColors.current.border),
         ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520, maxHeight: 560),
@@ -112,16 +115,19 @@ class _StrategiesPageState extends State<StrategiesPage> {
                       width: 40,
                       height: 40,
                       alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.accent.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                            color: AppColors.accent.withValues(alpha: 0.5)),
+                      decoration: chamferBox(
+                        cut: 8,
+                        cutBottomLeft: true,
+                        color: AppColors.current.accent.withValues(alpha: 0.14),
+                        side: BorderSide(
+                            color: AppColors.current.accent.withValues(alpha: 0.5)),
                       ),
                       child: Text('${s.hp}',
-                          style: const TextStyle(
-                              color: AppColors.accent,
-                              fontWeight: FontWeight.w700)),
+                          style: mono(
+                              size: 15,
+                              color: AppColors.current.accent,
+                              weight: FontWeight.w700,
+                              spacing: 0)),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -135,42 +141,44 @@ class _StrategiesPageState extends State<StrategiesPage> {
                           const SizedBox(height: 2),
                           Text(
                             '${s.partner.isEmpty ? '发起人未知' : s.partner} · 初始生命值 ${s.hp}',
-                            style: const TextStyle(
-                                fontSize: 12, color: AppColors.textDim),
+                            style: TextStyle(
+                                fontSize: 12, color: AppColors.current.textDim),
                           ),
                         ],
                       ),
                     ),
                     IconButton(
                       onPressed: () => Navigator.of(ctx).pop(),
-                      icon: const Icon(Icons.close,
-                          size: 18, color: AppColors.textDim),
+                      icon: Icon(Icons.close,
+                          size: 18, color: AppColors.current.textDim),
                     ),
                   ],
                 ),
                 const SizedBox(height: 14),
                 RichDesc(s.desc,
-                    style: const TextStyle(
-                        fontSize: 13.5, height: 1.6, color: AppColors.text)),
+                    style: TextStyle(
+                        fontSize: 13.5, height: 1.6, color: AppColors.current.text)),
                 if (s.unlock.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceAlt,
-                      borderRadius: BorderRadius.circular(9),
+                    decoration: chamferBox(
+                      cut: 7,
+                      color: AppColors.current.surfaceAlt,
+                      side: BorderSide(
+                          color: AppColors.current.border.withValues(alpha: 0.7)),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.lock_open,
-                            size: 14, color: AppColors.green),
+                        Icon(Icons.lock_open,
+                            size: 14, color: AppColors.current.green),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text('解锁：${s.unlock}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 12,
-                                  color: AppColors.textDim)),
+                                  color: AppColors.current.textDim)),
                         ),
                       ],
                     ),
@@ -179,10 +187,10 @@ class _StrategiesPageState extends State<StrategiesPage> {
                 if (s.note.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   RichDesc(s.note,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12,
                           height: 1.5,
-                          color: AppColors.textDim)),
+                          color: AppColors.current.textDim)),
                 ],
               ],
             ),
@@ -201,11 +209,12 @@ class _StrategyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    AppColors.of(context);
     return HoverCard(
       onTap: onTap,
       radius: 14,
       padding: const EdgeInsets.all(14),
-      color: AppColors.surface,
+      color: AppColors.current.surface,
       child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -215,17 +224,19 @@ class _StrategyCard extends StatelessWidget {
                     width: 30,
                     height: 30,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: AppColors.accent.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                          color: AppColors.accent.withValues(alpha: 0.4)),
+                    decoration: chamferBox(
+                      cut: 6,
+                      cutBottomLeft: true,
+                      color: AppColors.current.accent.withValues(alpha: 0.12),
+                      side: BorderSide(
+                          color: AppColors.current.accent.withValues(alpha: 0.4)),
                     ),
                     child: Text('${strategy.hp}',
-                        style: const TextStyle(
-                            fontSize: 12.5,
-                            color: AppColors.accent,
-                            fontWeight: FontWeight.w700)),
+                        style: mono(
+                            size: 12.5,
+                            color: AppColors.current.accent,
+                            weight: FontWeight.w700,
+                            spacing: 0)),
                   ),
                   const SizedBox(width: 9),
                   Expanded(
@@ -240,8 +251,8 @@ class _StrategyCard extends StatelessWidget {
                           strategy.partner.isEmpty
                               ? '发起人未知'
                               : strategy.partner,
-                          style: const TextStyle(
-                              fontSize: 11, color: AppColors.textDim),
+                          style: TextStyle(
+                              fontSize: 11, color: AppColors.current.textDim),
                         ),
                       ],
                     ),
@@ -252,10 +263,10 @@ class _StrategyCard extends StatelessWidget {
               Expanded(
                 child: RichDesc(strategy.desc,
                     maxLines: 3,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 11.5,
                         height: 1.5,
-                        color: AppColors.textDim)),
+                        color: AppColors.current.textDim)),
               ),
             ],
       ),

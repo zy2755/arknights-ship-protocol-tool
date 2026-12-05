@@ -46,6 +46,7 @@ class _CharsPageState extends State<CharsPage> {
 
   @override
   Widget build(BuildContext context) {
+    AppColors.of(context);
     final season = widget.season;
     final professions = season.chars.map((c) => c.profession).toSet().toList()
       ..sort();
@@ -112,8 +113,7 @@ class _CharsPageState extends State<CharsPage> {
             child: Row(
               children: [
                 Text('共 ${list.length} 名干员',
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.textDim)),
+                    style: mono(size: 11.5)),
                 const Spacer(),
                 if (_rank != null || _bondId != null || _profession != null)
                   TextButton(
@@ -139,7 +139,10 @@ class _CharsPageState extends State<CharsPage> {
                       crossAxisCount: cols,
                       mainAxisSpacing: 8,
                       crossAxisSpacing: 8,
-                      mainAxisExtent: 82,
+                      mainAxisExtent: 82 *
+                          MediaQuery.textScalerOf(context)
+                              .scale(1)
+                              .clamp(1.0, 1.6),
                     ),
                     itemBuilder: (context, i) {
                       final c = list[i];
@@ -163,29 +166,29 @@ class _CharsPageState extends State<CharsPage> {
 
   Widget _rankChip(int? rank, String label) {
     final selected = _rank == rank;
-    final c = rank == null ? AppColors.accent : rankColor(rank);
+    final c = rank == null ? AppColors.current.accent : rankColor(rank);
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: InkWell(
         onTap: () => setState(() => _rank = rank),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(2),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10),
           alignment: Alignment.center,
-          decoration: BoxDecoration(
+          decoration: chamferBox(
+            cut: 6,
             color: selected
                 ? c.withValues(alpha: 0.18)
-                : AppColors.surfaceAlt,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
+                : AppColors.current.surfaceAlt,
+            side: BorderSide(
                 color: selected
                     ? c.withValues(alpha: 0.7)
-                    : AppColors.border),
+                    : AppColors.current.border),
           ),
           child: Text(label,
               style: TextStyle(
                   fontSize: 12,
-                  color: selected ? c : AppColors.textDim,
+                  color: selected ? c : AppColors.current.textDim,
                   fontWeight:
                       selected ? FontWeight.w600 : FontWeight.w400)),
         ),
@@ -201,24 +204,24 @@ class _CharsPageState extends State<CharsPage> {
   }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceAlt,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
+      decoration: chamferBox(
+        cut: 6,
+        color: AppColors.current.surfaceAlt,
+        side: BorderSide(color: AppColors.current.border),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<T>(
           value: value,
           hint: Text(hint,
               style:
-                  const TextStyle(fontSize: 12, color: AppColors.textDim)),
+                  TextStyle(fontSize: 12, color: AppColors.current.textDim)),
           items: items,
           onChanged: onChanged,
           isDense: true,
-          dropdownColor: AppColors.surfaceAlt,
-          icon: const Icon(Icons.expand_more,
-              size: 16, color: AppColors.textDim),
-          style: const TextStyle(fontSize: 12, color: AppColors.text),
+          dropdownColor: AppColors.current.surfaceAlt,
+          icon: Icon(Icons.expand_more,
+              size: 16, color: AppColors.current.textDim),
+          style: TextStyle(fontSize: 12, color: AppColors.current.text),
         ),
       ),
     );
@@ -235,6 +238,7 @@ class _CharCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    AppColors.of(context);
     final c = rankColor(char.rank);
     final bondNames = char.bonds
         .map((id) => season.bondById[id]?.name)
@@ -244,11 +248,11 @@ class _CharCard extends StatelessWidget {
       onTap: onTap,
       radius: 12,
       padding: const EdgeInsets.fromLTRB(10, 9, 10, 8),
-      color: AppColors.surface,
+      color: AppColors.current.surface,
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [c.withValues(alpha: 0.10), AppColors.surface],
+        colors: [c.withValues(alpha: 0.10), AppColors.current.surface],
         stops: const [0, 0.6],
       ),
       child: Column(
@@ -271,8 +275,7 @@ class _CharCard extends StatelessWidget {
               const SizedBox(height: 5),
               Text(
                 '${char.profession}${char.hidden ? ' · 隐藏' : ''}',
-                style: const TextStyle(
-                    fontSize: 10.5, color: AppColors.textDim),
+                style: mono(size: 10),
               ),
               const Spacer(),
               Wrap(
@@ -303,6 +306,7 @@ class CharDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    AppColors.of(context);
     final c = rankColor(char.rank);
     final bonds = char.bonds
         .map((id) => season.bondById[id])
@@ -313,8 +317,12 @@ class CharDetailPage extends StatelessWidget {
     final same = n?.desc.trim() == e?.desc.trim();
 
     return Scaffold(
+      backgroundColor: AppColors.current.bg,
       appBar: AppBar(title: Text(char.name)),
-      body: Center(
+      body: Stack(
+        children: [
+          Positioned.fill(child: GridBackdrop()),
+          Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 820),
           child: ListView(
@@ -322,13 +330,13 @@ class CharDetailPage extends StatelessWidget {
             children: [
               Container(
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.border),
+                decoration: chamferBox(
+                  cut: 12,
+                  side: BorderSide(color: AppColors.current.border),
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [c.withValues(alpha: 0.18), AppColors.surface],
+                    colors: [c.withValues(alpha: 0.18), AppColors.current.surface],
                     stops: const [0, 0.6],
                   ),
                 ),
@@ -340,16 +348,23 @@ class CharDetailPage extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          MicroLabel('OPERATOR FILE',
+                              color: c.withValues(alpha: 0.8)),
+                          const SizedBox(height: 3),
                           Text(char.name,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 20,
-                                  fontWeight: FontWeight.w700)),
+                                  fontWeight: FontWeight.w800,
+                                  fontFamily: headingStyle(size: 20).fontFamily,
+                                  fontFamilyFallback:
+                                      headingStyle(size: 20).fontFamilyFallback,
+                                  letterSpacing: 0.5)),
                           const SizedBox(height: 4),
                           Text(
                             '${char.profession} · ${char.rank}阶'
                             '${char.hidden ? ' · 隐藏干员' : ''}',
-                            style: const TextStyle(
-                                fontSize: 12.5, color: AppColors.textDim),
+                            style: TextStyle(
+                                fontSize: 12.5, color: AppColors.current.textDim),
                           ),
                           const SizedBox(height: 8),
                           Wrap(
@@ -381,17 +396,17 @@ class CharDetailPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _traitRow('普通', n?.desc ?? '—',
-                        color: AppColors.text),
+                        color: AppColors.current.text),
                     if (!same) ...[
                       const SizedBox(height: 10),
                       _traitRow('精锐', e?.desc ?? '—',
-                          color: AppColors.accent),
+                          color: AppColors.current.accent),
                     ],
                     if (n?.type.isNotEmpty == true) ...[
                       const SizedBox(height: 8),
                       Text('词条：${n!.type}',
-                          style: const TextStyle(
-                              fontSize: 11.5, color: AppColors.textDim)),
+                          style: TextStyle(
+                              fontSize: 11.5, color: AppColors.current.textDim)),
                     ],
                   ],
                 ),
@@ -413,11 +428,13 @@ class CharDetailPage extends StatelessWidget {
                 '数值与文本来自游戏内数据与 PRTS 维基整理，实际请以游戏内为准。',
                 style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.textDim.withValues(alpha: 0.7)),
+                    color: AppColors.current.textDim.withValues(alpha: 0.7)),
               ),
             ],
           ),
         ),
+          ),
+        ],
       ),
     );
   }
@@ -432,8 +449,8 @@ class CharDetailPage extends StatelessWidget {
               style: TextStyle(
                   fontSize: 11.5,
                   color: label == '精锐'
-                      ? AppColors.accent
-                      : AppColors.textDim)),
+                      ? AppColors.current.accent
+                      : AppColors.current.textDim)),
         ),
         Expanded(
           child: RichDesc(desc,
@@ -444,20 +461,20 @@ class CharDetailPage extends StatelessWidget {
   }
 
   Widget _bondRow(BuildContext context, Bond b) {
-    final c = b.isCore ? AppColors.core : AppColors.regular;
+    final c = b.isCore ? AppColors.current.core : AppColors.current.regular;
     return InkWell(
       onTap: () => Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => BondDetailPage(season: season, bond: b),
       )),
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(2),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           children: [
             Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+              width: 7,
+              height: 7,
+              decoration: chamferBox(cut: 2, color: c, side: BorderSide.none),
             ),
             const SizedBox(width: 8),
             Text(b.name,
@@ -467,8 +484,8 @@ class CharDetailPage extends StatelessWidget {
             Text(b.isCore ? '核心' : '附加',
                 style: TextStyle(fontSize: 10.5, color: c)),
             const Spacer(),
-            const Icon(Icons.chevron_right,
-                size: 18, color: AppColors.textDim),
+            Icon(Icons.chevron_right,
+                size: 18, color: AppColors.current.textDim),
           ],
         ),
       ),

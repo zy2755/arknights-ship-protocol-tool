@@ -21,35 +21,51 @@ class InfoPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    AppColors.of(context);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 860),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
           children: [
-            const Text('卫戍协议 · 数据终端',
+            MicroLabel('GARRISON PROTOCOL // LOCAL TERMINAL',
+                color: AppColors.current.accent),
+            const SizedBox(height: 6),
+            Text('卫戍协议 · 数据终端',
                 style: TextStyle(
-                    fontSize: 22, fontWeight: FontWeight.w700, height: 1.2)),
-            const SizedBox(height: 4),
-            const Text('STRONGHOLD PROTOCOL TOOLKIT',
-                style: TextStyle(
-                    fontSize: 11,
-                    letterSpacing: 2,
-                    color: AppColors.accent)),
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    fontFamily: headingStyle(size: 22).fontFamily,
+                    fontFamilyFallback:
+                        headingStyle(size: 22).fontFamilyFallback,
+                    letterSpacing: 1,
+                    height: 1.2)),
+            const SizedBox(height: 10),
+            Container(
+              height: 1,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.current.accent.withValues(alpha: 0.5),
+                    AppColors.current.border.withValues(alpha: 0.2),
+                  ],
+                ),
+              ),
+            ),
             const SizedBox(height: 16),
 
             // 当前赛季
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.border),
+              decoration: chamferBox(
+                cut: 12,
+                side: BorderSide(color: AppColors.current.border),
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    AppColors.accent.withValues(alpha: 0.14),
-                    AppColors.surface,
+                    AppColors.current.accent.withValues(alpha: 0.14),
+                    AppColors.current.surface,
                   ],
                 ),
               ),
@@ -58,30 +74,36 @@ class InfoPage extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.play_circle_outline,
-                          size: 18, color: AppColors.accent),
+                      Icon(Icons.play_circle_outline,
+                          size: 18, color: AppColors.current.accent),
                       const SizedBox(width: 6),
-                      const Text('当前查看',
+                      Text('当前查看',
                           style: TextStyle(
-                              fontSize: 12, color: AppColors.textDim)),
+                              fontSize: 12, color: AppColors.current.textDim)),
                       const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: AppColors.accent.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(5),
+                        decoration: chamferBox(
+                          cut: 4,
+                          color: AppColors.current.accent.withValues(alpha: 0.16),
+                          side: BorderSide(
+                              color:
+                                  AppColors.current.accent.withValues(alpha: 0.35)),
                         ),
                         child: Text(season.subtitle,
-                            style: const TextStyle(
-                                fontSize: 10.5, color: AppColors.accent)),
+                            style: TextStyle(
+                                fontSize: 10.5, color: AppColors.current.accent)),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   Text(season.name,
-                      style: const TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.w700)),
+                      style: TextStyle(
+                          fontSize: 20, fontWeight: FontWeight.w700,
+                          fontFamily: headingStyle(size: 20).fontFamily,
+                          fontFamilyFallback:
+                              headingStyle(size: 20).fontFamilyFallback)),
                   const SizedBox(height: 10),
                   Row(
                     children: [
@@ -109,20 +131,20 @@ class InfoPage extends StatelessWidget {
                   for (final s in data.seasons)
                     InkWell(
                       onTap: () => onSeasonChanged(s),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(2),
                       child: Container(
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 11),
-                        decoration: BoxDecoration(
+                        decoration: chamferBox(
+                          cut: 8,
                           color: s.id == season.id
-                              ? AppColors.accent.withValues(alpha: 0.10)
-                              : AppColors.surfaceAlt.withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
+                              ? AppColors.current.accent.withValues(alpha: 0.10)
+                              : AppColors.current.surfaceAlt.withValues(alpha: 0.5),
+                          side: BorderSide(
                               color: s.id == season.id
-                                  ? AppColors.accent.withValues(alpha: 0.5)
-                                  : AppColors.border),
+                                  ? AppColors.current.accent.withValues(alpha: 0.5)
+                                  : AppColors.current.border),
                         ),
                         child: Row(
                           children: [
@@ -132,8 +154,8 @@ class InfoPage extends StatelessWidget {
                                   : Icons.radio_button_unchecked,
                               size: 16,
                               color: s.id == season.id
-                                  ? AppColors.accent
-                                  : AppColors.textDim,
+                                  ? AppColors.current.accent
+                                  : AppColors.current.textDim,
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -146,16 +168,16 @@ class InfoPage extends StatelessWidget {
                                           fontWeight: FontWeight.w600)),
                                   const SizedBox(height: 2),
                                   Text(s.subtitle,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                           fontSize: 11,
-                                          color: AppColors.textDim)),
+                                          color: AppColors.current.textDim)),
                                 ],
                               ),
                             ),
                             Text(
                               '${s.bonds.length}盟约 · ${s.chars.length}干员',
-                              style: const TextStyle(
-                                  fontSize: 11, color: AppColors.textDim),
+                              style: TextStyle(
+                                  fontSize: 11, color: AppColors.current.textDim),
                             ),
                           ],
                         ),
@@ -204,14 +226,15 @@ class InfoPage extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 7, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: AppColors.cyan.withValues(alpha: 0.10),
-                                borderRadius: BorderRadius.circular(5),
+                              decoration: chamferBox(
+                                cut: 4,
+                                color: AppColors.current.cyan.withValues(alpha: 0.10),
+                                side: BorderSide(
+                                    color: AppColors.current.cyan
+                                        .withValues(alpha: 0.35)),
                               ),
                               child: Text(m.code,
-                                  style: const TextStyle(
-                                      fontSize: 10.5,
-                                      color: AppColors.cyan)),
+                                  style: mono(size: 10.5, color: AppColors.current.cyan)),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -225,9 +248,9 @@ class InfoPage extends StatelessWidget {
                                   if (m.desc.isNotEmpty) ...[
                                     const SizedBox(height: 2),
                                     Text(m.desc,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             fontSize: 11.5,
-                                            color: AppColors.textDim,
+                                            color: AppColors.current.textDim,
                                             height: 1.4)),
                                   ],
                                 ],
@@ -242,7 +265,7 @@ class InfoPage extends StatelessWidget {
             const SizedBox(height: 14),
 
             // 数据来源
-            const SectionCard(
+            SectionCard(
               title: '数据来源与说明',
               icon: Icons.info_outline,
               child: Column(
@@ -260,7 +283,7 @@ class InfoPage extends StatelessWidget {
                     style: TextStyle(
                         fontSize: 11,
                         height: 1.5,
-                        color: AppColors.textDim),
+                        color: AppColors.current.textDim),
                   ),
                 ],
               ),
@@ -276,12 +299,13 @@ class InfoPage extends StatelessWidget {
       child: Column(
         children: [
           Text(value,
-              style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.text)),
+              style: mono(
+                  size: 20,
+                  color: AppColors.current.text,
+                  weight: FontWeight.w700,
+                  spacing: 0)),
           Text(label,
-              style: const TextStyle(fontSize: 11, color: AppColors.textDim)),
+              style: TextStyle(fontSize: 11, color: AppColors.current.textDim)),
         ],
       ),
     );
@@ -296,6 +320,7 @@ class _Rule extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    AppColors.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
@@ -305,8 +330,8 @@ class _Rule extends StatelessWidget {
             margin: const EdgeInsets.only(top: 5),
             width: 5,
             height: 5,
-            decoration: const BoxDecoration(
-                color: AppColors.accent, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+                color: AppColors.current.accent, shape: BoxShape.circle),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -318,10 +343,10 @@ class _Rule extends StatelessWidget {
                         fontSize: 12.5, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
                 Text(body,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12,
                         height: 1.5,
-                        color: AppColors.textDim)),
+                        color: AppColors.current.textDim)),
               ],
             ),
           ),
@@ -338,6 +363,7 @@ class _UpcomingSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    AppColors.of(context);
     return SectionCard(
       title: upcoming.applied ? '${upcoming.title}（已生效）' : upcoming.title,
       icon: Icons.new_releases_outlined,
@@ -347,28 +373,28 @@ class _UpcomingSection extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppColors.red.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(9),
-              border: Border.all(color: AppColors.red.withValues(alpha: 0.35)),
+            decoration: chamferBox(
+              cut: 7,
+              color: AppColors.current.red.withValues(alpha: 0.08),
+              side: BorderSide(color: AppColors.current.red.withValues(alpha: 0.35)),
             ),
             child: Text(upcoming.summary,
-                style: const TextStyle(
-                    fontSize: 11.5, height: 1.5, color: AppColors.text)),
+                style: TextStyle(
+                    fontSize: 11.5, height: 1.5, color: AppColors.current.text)),
           ),
           const SizedBox(height: 14),
-          _group('盟约调整', '${upcoming.bonds.length} 个', AppColors.red,
+          _group('盟约调整', '${upcoming.bonds.length} 个', AppColors.current.red,
               upcoming.bonds.map((e) => '【${e.name}】${e.note}').toList()),
           const SizedBox(height: 12),
-          _group('策略调整', '${upcoming.strategies.length} 个', AppColors.cyan,
+          _group('策略调整', '${upcoming.strategies.length} 个', AppColors.current.cyan,
               upcoming.strategies.map((e) => '【${e.name}】${e.note}').toList()),
           const SizedBox(height: 12),
-          _group('装备调整', '${upcoming.equipment.length} 件', AppColors.green,
+          _group('装备调整', '${upcoming.equipment.length} 件', AppColors.current.green,
               upcoming.equipment.map((e) => '【${e.name}】${e.note}').toList()),
           const SizedBox(height: 12),
           _group('预设干员',
               '新增 ${upcoming.charsAdded.length} · 暂离 ${upcoming.charsRemoved.length} · 调整盟约 ${upcoming.charsBondChanged.length} · 调整特质 ${upcoming.charsTraitChanged.length}',
-              AppColors.accent, [
+              AppColors.current.accent, [
             '新增：${upcoming.charsAdded.join('、')}',
             '暂离：${upcoming.charsRemoved.join('、')}',
             '调整所属盟约：${upcoming.charsBondChanged.join('、')}',
@@ -379,8 +405,8 @@ class _UpcomingSection extends StatelessWidget {
               upcoming.applied
                   ? '本次调整已随 12 月 2 日版本更新生效，工具数据已同步；标注为“整理中”的盟约详细数值以游戏内【协议数据库】为准。'
                   : '详细数值请在 12 月 2 日更新后，以游戏内【协议数据库】为准。',
-              style: const TextStyle(
-                  fontSize: 11, color: AppColors.textDim, height: 1.4)),
+              style: TextStyle(
+                  fontSize: 11, color: AppColors.current.textDim, height: 1.4)),
         ],
       ),
     );
@@ -392,21 +418,22 @@ class _UpcomingSection extends StatelessWidget {
       children: [
         Row(
           children: [
-            Container(
-              width: 4,
-              height: 14,
-              decoration: BoxDecoration(
-                  color: color, borderRadius: BorderRadius.circular(2)),
+            Transform(
+              transform: Matrix4.skewX(-0.35),
+              child: Container(width: 4, height: 14, color: color),
             ),
             const SizedBox(width: 8),
             Text(title,
                 style: const TextStyle(
-                    fontSize: 13.5, fontWeight: FontWeight.w700)),
-            const SizedBox(width: 8),
-            Text(sub,
-                style: const TextStyle(
-                    fontSize: 11, color: AppColors.textDim)),
+                    fontSize: 13.5, fontWeight: FontWeight.w800)),
           ],
+        ),
+        const SizedBox(height: 3),
+        Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Text(sub,
+              style: TextStyle(
+                  fontSize: 11, color: AppColors.current.textDim, height: 1.4)),
         ),
         const SizedBox(height: 8),
         for (final it in items)
@@ -415,16 +442,16 @@ class _UpcomingSection extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 6),
                   child: Icon(Icons.circle,
-                      size: 4, color: AppColors.textDim),
+                      size: 4, color: AppColors.current.textDim),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(it,
-                      style: const TextStyle(
-                          fontSize: 12, height: 1.5, color: AppColors.textDim)),
+                      style: TextStyle(
+                          fontSize: 12, height: 1.5, color: AppColors.current.textDim)),
                 ),
               ],
             ),
