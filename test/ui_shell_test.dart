@@ -277,4 +277,20 @@ void main() {
     expect(find.text('盟约效果'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('移动端状态栏安全区：顶栏不会被系统状态栏遮挡', (tester) async {
+    final data = await loadData(tester);
+    tester.view.physicalSize = const Size(390, 844) * 3;
+    tester.view.devicePixelRatio = 3;
+    // 模拟状态栏 24 逻辑像素（72 物理像素）
+    tester.view.padding = const FakeViewPadding(top: 72);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_TestShellHost(data: data));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    final titleRect = tester.getRect(find.text('盟约图鉴').first);
+    expect(titleRect.top, greaterThanOrEqualTo(24));
+    expect(tester.takeException(), isNull);
+  });
 }

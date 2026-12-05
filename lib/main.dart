@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_info.dart';
 import 'models.dart';
@@ -100,18 +101,26 @@ class _BootstrapState extends State<Bootstrap> {
                   cut: 10,
                   color: AppColors.current.red.withValues(alpha: 0.08),
                   side: BorderSide(
-                      color: AppColors.current.red.withValues(alpha: 0.45)),
+                    color: AppColors.current.red.withValues(alpha: 0.45),
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.error_outline,
-                        size: 18, color: AppColors.current.red),
+                    Icon(
+                      Icons.error_outline,
+                      size: 18,
+                      color: AppColors.current.red,
+                    ),
                     const SizedBox(width: 10),
                     Flexible(
-                      child: Text('数据加载失败：${snap.error}',
-                          style: TextStyle(
-                              color: AppColors.current.red, fontSize: 13)),
+                      child: Text(
+                        '数据加载失败：${snap.error}',
+                        style: TextStyle(
+                          color: AppColors.current.red,
+                          fontSize: 13,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -135,14 +144,20 @@ class _BootstrapState extends State<Bootstrap> {
                       cutBottomLeft: true,
                       color: AppColors.current.accent.withValues(alpha: 0.10),
                       side: BorderSide(
-                          color: AppColors.current.accent.withValues(alpha: 0.5)),
+                        color: AppColors.current.accent.withValues(alpha: 0.5),
+                      ),
                     ),
-                    child: Icon(Icons.gps_fixed,
-                        color: AppColors.current.accent, size: 22),
+                    child: Icon(
+                      Icons.gps_fixed,
+                      color: AppColors.current.accent,
+                      size: 22,
+                    ),
                   ),
                   const SizedBox(height: 14),
-                  MicroLabel('LOADING PROTOCOL DATA',
-                      color: AppColors.current.accent),
+                  MicroLabel(
+                    'LOADING PROTOCOL DATA',
+                    color: AppColors.current.accent,
+                  ),
                   const SizedBox(height: 12),
                   SizedBox(
                     width: 140,
@@ -208,12 +223,12 @@ class _HomeShellState extends State<HomeShell> {
         : null;
     final pages = [
       BondsPage(
-          key: ValueKey('b-${_seasonData.id}'),
-          season: _seasonData,
-          upcoming: upcoming),
+        key: ValueKey('b-${_seasonData.id}'),
+        season: _seasonData,
+        upcoming: upcoming,
+      ),
       CharsPage(key: ValueKey('c-${_seasonData.id}'), season: _seasonData),
-      StrategiesPage(
-          key: ValueKey('s-${_seasonData.id}'), season: _seasonData),
+      StrategiesPage(key: ValueKey('s-${_seasonData.id}'), season: _seasonData),
       InfoPage(
         data: widget.data,
         season: _seasonData,
@@ -227,32 +242,67 @@ class _HomeShellState extends State<HomeShell> {
 
     return Scaffold(
       backgroundColor: AppColors.current.bg,
-      body: Stack(
-        children: [
-          Positioned.fill(child: GridBackdrop()),
-          LayoutBuilder(builder: (context, constr) {
-            final wide = constr.maxWidth >= 880;
-            final extended = constr.maxWidth >= 1080;
-            if (wide) {
-              return Row(
-                children: [
-                  _SideNav(
-                    extended: extended,
-                    tab: _tab,
-                    onTab: (i) => setState(() => _tab = i),
-                    seasons: widget.data.seasons,
-                    season: _season,
-                    onSeason: (i) => setState(() => _season = i),
-                    version: widget.version,
-                  ),
-                  Container(width: 1, color: AppColors.current.border),
-                  Expanded(
-                    child: Column(
+      // Android 15 起默认全屏铺满，这里按主题调整状态栏图标明暗
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: Theme.of(context).brightness == Brightness.light
+            ? SystemUiOverlayStyle.dark.copyWith(
+                statusBarColor: Colors.transparent,
+              )
+            : SystemUiOverlayStyle.light.copyWith(
+                statusBarColor: Colors.transparent,
+              ),
+        child: Stack(
+          children: [
+            Positioned.fill(child: GridBackdrop()),
+            // 顶部避让状态栏；底部由 _BottomNav 自行处理安全区
+            Positioned.fill(
+              child: SafeArea(
+                top: true,
+                bottom: false,
+                child: LayoutBuilder(
+                  builder: (context, constr) {
+                    final wide = constr.maxWidth >= 880;
+                    final extended = constr.maxWidth >= 1080;
+                    if (wide) {
+                      return Row(
+                        children: [
+                          _SideNav(
+                            extended: extended,
+                            tab: _tab,
+                            onTab: (i) => setState(() => _tab = i),
+                            seasons: widget.data.seasons,
+                            season: _season,
+                            onSeason: (i) => setState(() => _season = i),
+                            version: widget.version,
+                          ),
+                          Container(width: 1, color: AppColors.current.border),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                _TopBar(
+                                  title: _titles[_tab],
+                                  code: _codes[_tab],
+                                  showStatus: constr.maxWidth >= 1180,
+                                  seasons: widget.data.seasons,
+                                  season: _season,
+                                  onSeason: (i) => setState(() => _season = i),
+                                  themeMode: widget.themeMode,
+                                  onToggleTheme: widget.onToggleTheme,
+                                ),
+                                Expanded(child: pages[_tab]),
+                              ],
+                            ),
+                          ),
+                        ],
+                      );
+                    }
+                    return Column(
                       children: [
                         _TopBar(
                           title: _titles[_tab],
                           code: _codes[_tab],
-                          showStatus: constr.maxWidth >= 1180,
+                          subtitle: _seasonData.name,
+                          showStatus: false,
                           seasons: widget.data.seasons,
                           season: _season,
                           onSeason: (i) => setState(() => _season = i),
@@ -260,34 +310,18 @@ class _HomeShellState extends State<HomeShell> {
                           onToggleTheme: widget.onToggleTheme,
                         ),
                         Expanded(child: pages[_tab]),
+                        _BottomNav(
+                          tab: _tab,
+                          onTab: (i) => setState(() => _tab = i),
+                        ),
                       ],
-                    ),
-                  ),
-                ],
-              );
-            }
-            return Column(
-              children: [
-                _TopBar(
-                  title: _titles[_tab],
-                  code: _codes[_tab],
-                  subtitle: _seasonData.name,
-                  showStatus: false,
-                  seasons: widget.data.seasons,
-                  season: _season,
-                  onSeason: (i) => setState(() => _season = i),
-                  themeMode: widget.themeMode,
-                  onToggleTheme: widget.onToggleTheme,
+                    );
+                  },
                 ),
-                Expanded(child: pages[_tab]),
-                _BottomNav(
-                  tab: _tab,
-                  onTab: (i) => setState(() => _tab = i),
-                ),
-              ],
-            );
-          }),
-        ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -334,32 +368,30 @@ class _TopBar extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
-                    style: headingStyle(
-                        size: 16, spacing: 0.6, height: 1.2)),
-                MicroLabel(subtitle == null ? code : '$code · $subtitle',
-                    color: AppColors.current.accent.withValues(alpha: 0.75),
-                    size: 8.5),
+                Text(
+                  title,
+                  style: headingStyle(size: 16, spacing: 0.6, height: 1.2),
+                ),
+                MicroLabel(
+                  subtitle == null ? code : '$code · $subtitle',
+                  color: AppColors.current.accent.withValues(alpha: 0.75),
+                  size: 8.5,
+                ),
               ],
             ),
           ),
           if (showStatus) ...[
             StatusLed(),
             const SizedBox(width: 7),
-            MicroLabel('DATA SYNCED · $kDataSyncedOn',
-                color: AppColors.current.textDim.withValues(alpha: 0.85)),
+            MicroLabel(
+              'DATA SYNCED · $kDataSyncedOn',
+              color: AppColors.current.textDim.withValues(alpha: 0.85),
+            ),
             const SizedBox(width: 14),
           ],
-          _ThemeToggle(
-            mode: themeMode,
-            onToggle: onToggleTheme,
-          ),
+          _ThemeToggle(mode: themeMode, onToggle: onToggleTheme),
           const SizedBox(width: 8),
-          _SeasonSwitcher(
-            seasons: seasons,
-            index: season,
-            onChanged: onSeason,
-          ),
+          _SeasonSwitcher(seasons: seasons, index: season, onChanged: onSeason),
         ],
       ),
     );
@@ -407,8 +439,9 @@ class _SideNav extends StatelessWidget {
       width: extended ? 212 : 76,
       color: AppColors.current.surfaceAlt.withValues(alpha: 0.86),
       child: Column(
-        crossAxisAlignment:
-            extended ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+        crossAxisAlignment: extended
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.center,
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
@@ -422,28 +455,41 @@ class _SideNav extends StatelessWidget {
                         decoration: chamferBox(
                           cut: 8,
                           cutBottomLeft: true,
-                          color: AppColors.current.accent.withValues(alpha: 0.10),
+                          color: AppColors.current.accent.withValues(
+                            alpha: 0.10,
+                          ),
                           side: BorderSide(
-                              color:
-                                  AppColors.current.accent.withValues(alpha: 0.5)),
+                            color: AppColors.current.accent.withValues(
+                              alpha: 0.5,
+                            ),
+                          ),
                         ),
-                        child: Icon(Icons.gps_fixed,
-                            color: AppColors.current.accent, size: 18),
+                        child: Icon(
+                          Icons.gps_fixed,
+                          color: AppColors.current.accent,
+                          size: 18,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('卫戍协议',
-                                style: headingStyle(
-                                    size: 15,
-                                    spacing: 1,
-                                    color: AppColors.current.text)),
-                            MicroLabel('GARRISON PROTOCOL',
-                                size: 8,
-                                color:
-                                    AppColors.current.accent.withValues(alpha: 0.7)),
+                            Text(
+                              '卫戍协议',
+                              style: headingStyle(
+                                size: 15,
+                                spacing: 1,
+                                color: AppColors.current.text,
+                              ),
+                            ),
+                            MicroLabel(
+                              'GARRISON PROTOCOL',
+                              size: 8,
+                              color: AppColors.current.accent.withValues(
+                                alpha: 0.7,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -458,10 +504,14 @@ class _SideNav extends StatelessWidget {
                       cutBottomLeft: true,
                       color: AppColors.current.accent.withValues(alpha: 0.10),
                       side: BorderSide(
-                          color: AppColors.current.accent.withValues(alpha: 0.5)),
+                        color: AppColors.current.accent.withValues(alpha: 0.5),
+                      ),
                     ),
-                    child: Icon(Icons.gps_fixed,
-                        color: AppColors.current.accent, size: 18),
+                    child: Icon(
+                      Icons.gps_fixed,
+                      color: AppColors.current.accent,
+                      size: 18,
+                    ),
                   ),
           ),
           for (var i = 0; i < 4; i++) _item(i),
@@ -494,8 +544,9 @@ class _SideNav extends StatelessWidget {
   Widget _item(int i) {
     final selected = tab == i;
     final row = Row(
-      mainAxisAlignment:
-          extended ? MainAxisAlignment.start : MainAxisAlignment.center,
+      mainAxisAlignment: extended
+          ? MainAxisAlignment.start
+          : MainAxisAlignment.center,
       children: [
         Container(
           width: 3,
@@ -506,22 +557,31 @@ class _SideNav extends StatelessWidget {
         Icon(
           selected ? _selectedIcons[i] : _icons[i],
           size: 19,
-          color: selected ? AppColors.current.accent : AppColors.current.textDim,
+          color: selected
+              ? AppColors.current.accent
+              : AppColors.current.textDim,
         ),
         if (extended) ...[
           const SizedBox(width: 9),
           Expanded(
-            child: Text(_titles[i],
-                style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected ? AppColors.current.text : AppColors.current.textDim)),
+            child: Text(
+              _titles[i],
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected
+                    ? AppColors.current.text
+                    : AppColors.current.textDim,
+              ),
+            ),
           ),
-          MicroLabel('0${i + 1}',
-              size: 9,
-              color: selected
-                  ? AppColors.current.accent.withValues(alpha: 0.85)
-                  : AppColors.current.textDim.withValues(alpha: 0.5)),
+          MicroLabel(
+            '0${i + 1}',
+            size: 9,
+            color: selected
+                ? AppColors.current.accent.withValues(alpha: 0.85)
+                : AppColors.current.textDim.withValues(alpha: 0.5),
+          ),
         ],
       ],
     );
@@ -544,9 +604,7 @@ class _SideNav extends StatelessWidget {
                   : Colors.transparent,
             ),
           ),
-          child: extended
-              ? row
-              : Tooltip(message: _titles[i], child: row),
+          child: extended ? row : Tooltip(message: _titles[i], child: row),
         ),
       ),
     );
@@ -582,8 +640,7 @@ class _BottomNav extends StatelessWidget {
         color: AppColors.current.surface,
         border: Border(top: BorderSide(color: AppColors.current.border)),
       ),
-      padding:
-          EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       child: SizedBox(
         height: 58,
         child: Row(
@@ -606,19 +663,23 @@ class _BottomNav extends StatelessWidget {
                       Icon(
                         i == tab ? _selectedIcons[i] : _icons[i],
                         size: 19,
-                        color:
-                            i == tab ? AppColors.current.accent : AppColors.current.textDim,
+                        color: i == tab
+                            ? AppColors.current.accent
+                            : AppColors.current.textDim,
                       ),
                       const SizedBox(height: 3),
-                      Text(_titles[i],
-                          style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: i == tab
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: i == tab
-                                  ? AppColors.current.text
-                                  : AppColors.current.textDim)),
+                      Text(
+                        _titles[i],
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: i == tab
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: i == tab
+                              ? AppColors.current.text
+                              : AppColors.current.textDim,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -708,9 +769,10 @@ class _SeasonSwitcher extends StatelessWidget {
                         ? AppColors.current.accent
                         : Colors.transparent,
                     side: BorderSide(
-                        color: i == index
-                            ? AppColors.current.accent
-                            : AppColors.current.border),
+                      color: i == index
+                          ? AppColors.current.accent
+                          : AppColors.current.border,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 9),
@@ -718,14 +780,16 @@ class _SeasonSwitcher extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(seasons[i].name,
-                        style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: i == index
-                                ? FontWeight.w700
-                                : FontWeight.w500)),
-                    Text(seasons[i].subtitle,
-                        style: mono(size: 9.5)),
+                    Text(
+                      seasons[i].name,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: i == index
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
+                    ),
+                    Text(seasons[i].subtitle, style: mono(size: 9.5)),
                   ],
                 ),
               ],
@@ -739,22 +803,29 @@ class _SeasonSwitcher extends StatelessWidget {
         decoration: chamferBox(
           cut: 6,
           color: AppColors.current.accent.withValues(alpha: 0.08),
-          side: BorderSide(color: AppColors.current.accent.withValues(alpha: 0.4)),
+          side: BorderSide(
+            color: AppColors.current.accent.withValues(alpha: 0.4),
+          ),
         ),
         child: compact
-            ? Icon(Icons.event_note,
-                size: 18, color: AppColors.current.accent)
+            ? Icon(Icons.event_note, size: 18, color: AppColors.current.accent)
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(s.name,
-                      style: mono(
-                          size: 11.5,
-                          color: AppColors.current.accent,
-                          weight: FontWeight.w700,
-                          spacing: 0.3)),
-                  Icon(Icons.arrow_drop_down,
-                      size: 16, color: AppColors.current.accent),
+                  Text(
+                    s.name,
+                    style: mono(
+                      size: 11.5,
+                      color: AppColors.current.accent,
+                      weight: FontWeight.w700,
+                      spacing: 0.3,
+                    ),
+                  ),
+                  Icon(
+                    Icons.arrow_drop_down,
+                    size: 16,
+                    color: AppColors.current.accent,
+                  ),
                 ],
               ),
       ),
