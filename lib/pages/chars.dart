@@ -139,7 +139,13 @@ class _CharsPageState extends State<CharsPage> {
                       crossAxisCount: cols,
                       mainAxisSpacing: 8,
                       crossAxisSpacing: 8,
-                      mainAxisExtent: 82 *
+                      // 三个词条的干员会多折一行标签，整格加高避免溢出
+                      mainAxisExtent: (list.any((c) => c.bonds
+                                  .where((id) => season.bondById.containsKey(id))
+                                  .length >=
+                              3)
+                          ? 110.0
+                          : 82.0) *
                           MediaQuery.textScalerOf(context)
                               .scale(1)
                               .clamp(1.0, 1.6),

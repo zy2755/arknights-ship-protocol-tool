@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ship_protocol_tool/main.dart';
 import 'package:ship_protocol_tool/models.dart';
 import 'package:ship_protocol_tool/theme.dart';
+import 'package:ship_protocol_tool/widgets.dart';
 
 /// 重设计后的外壳与主流程冒烟测试：
 /// 桌面 / 移动两种布局下走一遍 查盟约 → 查干员 → 看策略 → 切赛季。
@@ -291,6 +292,43 @@ void main() {
 
     final titleRect = tester.getRect(find.text('盟约图鉴').first);
     expect(titleRect.top, greaterThanOrEqualTo(24));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('三个词条的干员卡片不会溢出方框', (tester) async {
+    final data = await loadData(tester);
+    tester.view.physicalSize = const Size(390, 844) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_TestShellHost(data: data));
+    await tester.pump(const Duration(milliseconds: 350));
+
+    final season = data.seasons.first;
+    final char = season.chars.firstWhere(
+      (c) =>
+          c.bonds.where((id) => season.bondById.containsKey(id)).length >= 3,
+    );
+    final bondNames = char.bonds
+        .map((id) => season.bondById[id]?.name)
+        .whereType<String>()
+        .toList();
+
+    await tester.tap(find.text('干员查询').last);
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.enterText(find.byType(TextField), char.name);
+    await tester.pump(const Duration(milliseconds: 350));
+
+    final cardName = find.descendant(
+        of: find.byType(GridView), matching: find.text(char.name));
+    final card = find.ancestor(of: cardName.first, matching: find.byType(HoverCard));
+    final cardRect = tester.getRect(card);
+    for (final name in bondNames) {
+      final tagRect =
+          tester.getRect(find.descendant(of: card, matching: find.text(name)));
+      expect(tagRect.bottom, lessThanOrEqualTo(cardRect.bottom),
+          reason: '「$name」标签超出卡片底部');
+    }
     expect(tester.takeException(), isNull);
   });
 }
